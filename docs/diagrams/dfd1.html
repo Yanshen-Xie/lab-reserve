@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+// 预约子系统一层数据流图
+const ext = (id, label, cx, cy) => ({ id, label, x: cx - 80, y: cy - 28, w: 160, h: 56, shape: 'rect', fill: '#f1f5f9', stroke: '#64748b', sw: 1.6 });
+const proc = (id, label, cx, cy) => ({ id, label, x: cx - 88, y: cy - 38, w: 176, h: 76, shape: 'ellipse', fill: '#eef2ff', stroke: '#2f5bea', size: 13.5 });
+const store = (id, code, label, x, y, w = 210) => ({ id, code, label, x, y, w, h: 40, shape: 'store' });
+const nodes = [
+  ext('U', '学生 / 教师', 120, 330), ext('A', '设备管理员', 1300, 148), ext('CK', '系统时钟', 1300, 880),
+  proc('p1', '3.1\n资格校验', 360, 330), proc('p2', '3.2\n时段与冲突检查', 680, 330), proc('p3', '3.3\n写入预约', 1000, 330),
+  proc('p4', '3.4\n审批', 1300, 330), proc('p5', '3.5\n取消与候补顺延', 360, 650), proc('p6', '3.6\n签到签退', 700, 880),
+  proc('p7', '3.7\n定时判定', 1040, 880),
+  store('d1', 'D1', '用户与操作证', 245, 150, 230), store('d2', 'D2', '设备、开放时段、停机', 565, 150, 230),
+  store('d5', 'D5', '违规与暂停', 245, 470, 230), store('d3', 'D3', '预约及状态日志', 590, 470, 220),
+  store('d6b', 'D6', '通知', 150, 760, 200), store('d4', 'D4', '候补队列', 390, 760, 220),
+  store('d5b', 'D5', '违规与暂停', 590, 990, 220), store('d6', 'D6', '通知', 1110, 990, 220),
+];
+const E = (from, to, label, extra = {}) => ({ from, to, label, ...extra });
+const edges = [
+  E('U', 'p1', '预约请求'),
+  E('d1', 'p1', '证书等级、有效期', { fromPt: [360, 190], toPt: [360, 292] }),
+  E('d5', 'p1', '暂停状态', { fromPt: [360, 470], toPt: [360, 368] }),
+  E('p1', 'p2', '合格的请求'),
+  E('d2', 'p2', '开放时间、停机', { fromPt: [680, 190], toPt: [680, 292] }),
+  E('d3', 'p2', '已占用时段', { fromPt: [680, 470], toPt: [680, 368] }),
+  E('p2', 'p3', '合法时段'),
+  E('p3', 'd3', '新预约', { fromPt: [1000, 368], via: [[1000, 480]], toPt: [810, 480], labelAt: [905, 480] }),
+  E('p3', 'U', '预约结果', { fromPt: [1000, 292], via: [[1000, 70], [120, 70]], toPt: [120, 302], labelAt: [560, 70] }),
+  E('A', 'p4', '审批意见', { fromPt: [1300, 176], toPt: [1300, 292] }),
+  E('p4', 'd3', '审批结果', { fromPt: [1300, 368], via: [[1300, 500]], toPt: [810, 500], labelAt: [1150, 500] }),
+  E('U', 'p5', '取消、确认名额', { fromPt: [130, 358], via: [[130, 650]], toPt: [272, 650], labelAt: [190, 610] }),
+  E('p5', 'd3', '释放时段、生成名额', { fromPt: [448, 650], via: [[650, 650]], toPt: [650, 510], labelAt: [550, 650] }),
+  E('d4', 'p5', '排队记录', { fromPt: [470, 760], toPt: [420, 683], labelAt: [490, 725] }),
+  E('p5', 'd6b', '名额通知', { fromPt: [300, 683], toPt: [255, 760], labelAt: [235, 722] }),
+  E('U', 'p6', '签到、签退', { fromPt: [100, 358], via: [[100, 880]], toPt: [612, 880], labelAt: [360, 880] }),
+  E('p6', 'd3', '使用记录', { fromPt: [700, 842], toPt: [700, 510], labelAt: [700, 790] }),
+  E('p6', 'd5b', '超时违规', { fromPt: [700, 918], toPt: [700, 990], labelAt: [745, 955] }),
+  E('CK', 'p7', '每分钟'),
+  E('p7', 'd3', '爽约、失效、自动签退', { fromPt: [1040, 842], via: [[1040, 560], [780, 560]], toPt: [780, 510], labelAt: [910, 560] }),
+  E('p7', 'd5b', '爽约违规', { fromPt: [995, 912], via: [[995, 1010]], toPt: [810, 1010], labelAt: [900, 1010] }),
+  E('p7', 'd6', '提醒通知', { fromPt: [1090, 912], via: [[1220, 912]], toPt: [1220, 990], labelAt: [1160, 940] }),
+];
+drawDiagram({ width: 1440, height: 1070, nodes, edges, notes: [{ x: 1420, y: 1055, text: '注：D5、D6 为减少连线交叉画了两次，是同一数据存储', anchor: 'end', size: 12 }] });
+</script></body></html>

@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+// 预约业务流程图
+const P = (id, label, cx, cy, w = 230, h = 50, extra = {}) => ({ id, label, x: cx - w / 2, y: cy - h / 2, w, h, shape: 'rect', bold: false, ...extra });
+const Q = (id, label, cx, cy, w = 220, h = 78) => ({ id, label, x: cx - w / 2, y: cy - h / 2, w, h, shape: 'diamond', size: 13.5, bold: false });
+const T = (id, label, cx, cy, w = 150) => ({ id, label, x: cx - w / 2, y: cy - 21, w, h: 42, shape: 'round', fill: '#f1f5f9', stroke: '#94a3b8', size: 14 });
+const nodes = [
+  T('start', '开始', 500, 40),
+  P('browse', '浏览设备库，查看周排期', 500, 120),
+  Q('qual', '资质满足要求？', 500, 220),
+  P('apply', '提交资质申请', 860, 220, 190),
+  Q('passed', '审核通过？', 860, 330, 180, 70),
+  T('endA', '结束', 1110, 330, 110),
+  P('pick', '在排期表上拖选时段', 500, 330),
+  Q('free', '时段空闲？', 500, 430),
+  P('join', '加入候补队列', 150, 430, 180),
+  P('wait', '等待时段被释放\n（取消、驳回、爽约、提前签退）', 150, 530, 250, 56),
+  P('offer', '按排队先后顺延，通知限时确认', 150, 630, 250, 56),
+  Q('confirm', '时限内确认？', 150, 745, 200, 74),
+  P('next', '名额顺延给下一位', 150, 860, 190, 46, { stroke: '#cbd5e1' }),
+  P('submit', '提交预约（存储过程校验资格、\n开放时间、停机、上限与冲突）', 500, 535, 270, 64),
+  Q('need', '需要审批？', 500, 645),
+  P('review', '设备管理员审批', 860, 645, 190),
+  Q('ok', '通过？', 860, 750, 150, 66),
+  T('endB', '驳回，结束', 1110, 750, 130),
+  P('approved', '预约已确认', 500, 760),
+  Q('checkin', '开始前后 15 分钟\n内签到？', 500, 870, 220, 84),
+  P('noshow', '判为爽约，记 3 分', 860, 870, 200),
+  P('use', '使用设备', 500, 985),
+  P('checkout', '签退（结束 1 小时未签退则自动签退）', 500, 1070, 300),
+  Q('over', '超时 10 分钟以上？', 500, 1170, 220, 74),
+  P('overtime', '记超时使用 2 分', 860, 1170, 190),
+  T('end', '结束', 500, 1270),
+];
+const E = (from, to, label, extra = {}) => ({ from, to, label, ...extra });
+const edges = [
+  E('start', 'browse'), E('browse', 'qual'), E('qual', 'apply', '否'), E('apply', 'passed'),
+  E('passed', 'endA', '否'), E('passed', 'browse', '是', { fromPt: [950, 330], via: [[990, 330], [990, 120]], toPt: [615, 120], labelAt: [990, 230] }),
+  E('qual', 'pick', '是'), E('pick', 'free'), E('free', 'join', '否'), E('join', 'wait'), E('wait', 'offer'), E('offer', 'confirm'),
+  E('confirm', 'next', '否'), E('next', 'wait', '', { fromPt: [55, 860], via: [[18, 860], [18, 530]], toPt: [25, 530] }),
+  E('confirm', 'approved', '是', { fromPt: [250, 745], via: [[330, 745], [330, 760]], toPt: [385, 760], labelAt: [290, 745] }),
+  E('free', 'submit', '是'), E('submit', 'need'), E('need', 'review', '是'), E('review', 'ok'),
+  E('ok', 'endB', '否'), E('ok', 'approved', '是', { labelAt: [700, 755] }),
+  E('need', 'approved', '否', { labelAt: [520, 705] }),
+  E('approved', 'checkin'), E('checkin', 'noshow', '否'), E('checkin', 'use', '是', { dx: 16 }),
+  E('use', 'checkout'), E('checkout', 'over'), E('over', 'overtime', '是'), E('over', 'end', '否', { dx: 16 }),
+  E('noshow', 'end', '', { fromPt: [960, 870], via: [[1040, 870], [1040, 1270]], toPt: [575, 1270] }),
+  E('overtime', 'end', '', { fromPt: [860, 1193], via: [[860, 1270]], toPt: [575, 1270] }),
+];
+drawDiagram({ width: 1200, height: 1310, nodes, edges, notes: [{ x: 625, y: 808, text: '开始前可取消（2 小时内取消记 1 分），释放的时段按候补顺延', anchor: 'start', size: 12.5 }] });
+</script></body></html>

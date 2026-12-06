@@ -1,0 +1,33 @@
+-- Q3 管理员的待审批队列（使用索引）
+-- SELECT r.res_id, r.device_id, lower(r.period) FROM reservation r JOIN device d ON d.device_id = r.device_id JOIN lab l ON l.lab_id = d.lab_id WHERE r.status = 'pending' AND l.manager_id = $1 ORDER BY lower(r.period) LIMIT 50
+-- 参数：[2]
+
+Limit  (cost=39.62..39.64 rows=5 width=20) (actual time=0.693..0.699 rows=50 loops=1)
+  Buffers: shared hit=906
+  ->  Sort  (cost=39.62..39.64 rows=5 width=20) (actual time=0.692..0.695 rows=50 loops=1)
+        Sort Key: (lower(r.period))
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=906
+        ->  Nested Loop  (cost=0.43..39.56 rows=5 width=20) (actual time=0.018..0.581 rows=700 loops=1)
+              Buffers: shared hit=906
+              ->  Nested Loop  (cost=0.15..15.87 rows=1 width=4) (actual time=0.009..0.103 rows=95 loops=1)
+                    Buffers: shared hit=16
+                    ->  Seq Scan on device d  (cost=0.00..8.16 rows=216 width=8) (actual time=0.003..0.021 rows=216 loops=1)
+                          Buffers: shared hit=6
+                    ->  Memoize  (cost=0.15..0.40 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=216)
+                          Cache Key: d.lab_id
+                          Cache Mode: logical
+                          Hits: 211  Misses: 5  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                          Buffers: shared hit=10
+                          ->  Index Scan using lab_pkey on lab l  (cost=0.14..0.39 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=5)
+                                Index Cond: (lab_id = d.lab_id)
+                                Filter: (manager_id = 2)
+                                Rows Removed by Filter: 1
+                                Buffers: shared hit=10
+              ->  Index Scan using idx_res_pending on reservation r  (cost=0.28..23.62 rows=6 width=34) (actual time=0.001..0.003 rows=7 loops=95)
+                    Index Cond: (device_id = d.device_id)
+                    Buffers: shared hit=890
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.255 ms
+Execution Time: 0.720 ms

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>E-R 图</title>
+<style>body{margin:0;background:#fff}</style></head>
+<body><div id="app"></div>
+<script src="lib.js"></script>
+<script>
+// 概念模型：实体只列出主码（下划线）和主要属性；联系用菱形表示，端点旁标注基数
+const ent = (id, label, x, y, attrs, w = 180) => ({ id, label, x, y, w, h: 32 + attrs.length * 19 + 10, shape: 'entity', attrs });
+const rel = (id, label, cx, cy) => ({ id, label, x: cx - 46, y: cy - 27, w: 92, h: 54, shape: 'diamond', size: 13.5 });
+const nodes = [
+  ent('D', '院系', 60, 100, ['#dept_id', 'code', 'name']),
+  ent('L', '实验室', 380, 100, ['#lab_id', 'name', 'building', 'room']),
+  ent('A', '资质申请', 720, 100, ['#app_id', 'target_level', 'exam_score', 'status']),
+  ent('C', '设备分类', 1320, 100, ['#category_id', 'name']),
+  ent('CT', '操作证类型', 720, 380, ['#cert_type_id', 'name', 'max_level', 'validity_months']),
+  ent('U', '用户', 60, 560, ['#user_id', 'account', 'name', 'role', 'is_active']),
+  ent('E', '设备', 1220, 560, ['#device_id', 'asset_no', 'name', 'status', 'needs_approval', 'slot / max_advance'], 200),
+  ent('P', '设备参数（弱）', 1560, 330, ['#param_name', 'param_value', 'unit'], 170),
+  ent('O', '开放时段（弱）', 1560, 560, ['#weekday', 'open_time', 'close_time'], 170),
+  ent('DT', '停机计划', 1560, 790, ['#downtime_id', 'period', 'reason'], 170),
+  ent('R', '预约', 640, 780, ['#res_id', 'period', 'purpose', 'status', 'check_in_at', 'check_out_at'], 200),
+  ent('W', '候补', 640, 1080, ['#wait_id', 'period', 'status', 'created_at'], 200),
+  ent('V', '违规记录', 60, 1000, ['#vio_id', 'points', 'status', 'appeal_reason']),
+  ent('VT', '违规类型', 60, 1300, ['#code', 'name', 'default_points']),
+  ent('S', '暂停记录', 330, 1300, ['#susp_id', 'period', 'reason', 'lifted_at'], 170),
+  rel('r1', '隶属', 110, 380), rel('r2', '下设', 310, 159), rel('r3', '负责', 470, 300),
+  rel('r4', '放置', 1060, 60), rel('r5', '归类', 1380, 370), rel('r6', '提交申请', 652, 190),
+  rel('r7', '针对', 810, 314), rel('r8', '持有', 470, 625), rel('r9', '要求', 1060, 439),
+  rel('r10', '含有', 1490, 379), rel('r11', '开放', 1490, 632), rel('r12', '安排', 1490, 840),
+  rel('r13', '提交', 500, 858), rel('r14', '被预约', 1060, 858), rel('r15', '排队', 330, 960),
+  rel('r16', '候补于', 1060, 1139), rel('r17', '转为', 740, 1008), rel('r18', '违规', 150, 850),
+  rel('r19', '产生', 480, 1030), rel('r20', '属于', 120, 1210), rel('r21', '触发', 300, 1250),
+  rel('r22', '被暂停', 250, 1450),
+];
+const L = (from, to, endLabels, extra = {}) => ({ from, to, arrow: false, endLabels, ...extra });
+const edges = [
+  L('D', 'r1', ['1', ''], { fromPt: [110, 199] }), L('r1', 'U', ['', 'N'], { toPt: [110, 560] }),
+  L('D', 'r2', ['1', '']), L('r2', 'L', ['', 'N']),
+  L('L', 'r3', ['1', ''], { fromPt: [470, 218] }), L('r3', 'U', ['', '1'], { via: [[210, 300]], toPt: [210, 560] }),
+  L('L', 'r4', ['1', ''], { fromPt: [470, 100], via: [[470, 60]] }), L('r4', 'E', ['', 'N'], { via: [[1270, 60]], toPt: [1270, 560] }),
+  L('C', 'r5', ['1', ''], { fromPt: [1380, 180] }), L('r5', 'E', ['', 'N'], { toPt: [1380, 560] }),
+  L('U', 'r6', ['1', ''], { fromPt: [240, 585], via: [[652, 585]] }), L('r6', 'A', ['', 'N'], { toPt: [720, 190] }),
+  L('A', 'r7', ['N', ''], { fromPt: [810, 218] }), L('r7', 'CT', ['', '1'], { toPt: [810, 380] }),
+  L('U', 'r8', ['M', ''], { fromPt: [240, 625] }), L('r8', 'CT', ['', 'N'], { via: [[790, 625]], toPt: [790, 498] }),
+  L('CT', 'r9', ['N', ''], { fromPt: [900, 439] }), L('r9', 'E', ['', 'M'], { via: [[1150, 439], [1150, 620]], toPt: [1220, 620] }),
+  L('E', 'r10', ['1', ''], { fromPt: [1420, 572], via: [[1490, 572]] }), L('r10', 'P', ['', 'N'], { toPt: [1560, 379] }),
+  L('E', 'r11', ['1', ''], { fromPt: [1420, 632] }), L('r11', 'O', ['', 'N'], { toPt: [1560, 632] }),
+  L('E', 'r12', ['1', ''], { fromPt: [1420, 690], via: [[1490, 690]] }), L('r12', 'DT', ['', 'N'], { toPt: [1560, 840] }),
+  L('U', 'r13', ['1', ''], { fromPt: [240, 665], via: [[380, 665], [380, 858]] }), L('r13', 'R', ['', 'N'], { toPt: [640, 858] }),
+  L('E', 'r14', ['1', ''], { fromPt: [1300, 716], via: [[1300, 858]] }), L('r14', 'R', ['', 'N']),
+  L('U', 'r15', ['1', ''], { fromPt: [220, 697], via: [[220, 760], [330, 760]] }), L('r15', 'W', ['', 'N'], { via: [[330, 1139]], toPt: [640, 1139] }),
+  L('E', 'r16', ['1', ''], { fromPt: [1390, 716], via: [[1390, 1139]] }), L('r16', 'W', ['', 'N']),
+  L('W', 'r17', ['1', ''], { fromPt: [740, 1080] }), L('r17', 'R', ['', '0..1'], { toPt: [740, 936] }),
+  L('U', 'r18', ['1', ''], { fromPt: [150, 697] }), L('r18', 'V', ['', 'N'], { toPt: [150, 1000] }),
+  L('R', 'r19', ['1', ''], { fromPt: [640, 910], via: [[480, 910]] }), L('r19', 'V', ['', 'N'], { toPt: [240, 1030] }),
+  L('VT', 'r20', ['1', ''], { fromPt: [120, 1300] }), L('r20', 'V', ['', 'N'], { toPt: [120, 1118] }),
+  L('V', 'r21', ['1', ''], { fromPt: [220, 1118], via: [[220, 1250]] }), L('r21', 'S', ['', 'N'], { via: [[415, 1250]], toPt: [415, 1300] }),
+  L('U', 'r22', ['1', ''], { fromPt: [60, 640], via: [[24, 640], [24, 1450]] }), L('r22', 'S', ['', 'N'], { via: [[415, 1450]], toPt: [415, 1418] }),
+];
+drawDiagram({
+  width: 1770, height: 1490, nodes, edges,
+  notes: [
+    { x: 690, y: 648, text: '联系属性：level、issued_at、expires_at、status', size: 12 },
+    { x: 1060, y: 400, text: '联系属性：min_level', size: 12 },
+    { x: 900, y: 1330, text: '说明：通知、状态日志、系统参数、状态流转规则等辅助表依附于上述实体，图中省略', size: 12.5, anchor: 'start' },
+  ],
+});
+</script></body></html>

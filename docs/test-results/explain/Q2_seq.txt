@@ -1,0 +1,24 @@
+-- Q2 我的预约（最近 20 条）（关闭索引扫描）
+-- SELECT res_id, device_id, lower(period) AS start_at, status FROM reservation WHERE user_id = $1 ORDER BY lower(period) DESC LIMIT 20
+-- 参数：[1262]
+
+Limit  (cost=21583.17..21585.51 rows=20 width=24) (actual time=46.912..54.080 rows=20 loops=1)
+  Buffers: shared hit=15671
+  ->  Gather Merge  (cost=21583.17..21614.44 rows=268 width=24) (actual time=46.910..54.077 rows=20 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=15671
+        ->  Sort  (cost=20583.15..20583.49 rows=134 width=24) (actual time=42.861..42.864 rows=16 loops=3)
+              Sort Key: (lower(period)) DESC
+              Sort Method: top-N heapsort  Memory: 27kB
+              Buffers: shared hit=15671
+              Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 27kB
+              ->  Parallel Seq Scan on reservation  (cost=0.00..20579.58 rows=134 width=24) (actual time=0.304..42.734 rows=114 loops=3)
+                    Filter: (user_id = 1262)
+                    Rows Removed by Filter: 322590
+                    Buffers: shared hit=15595
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.118 ms
+Execution Time: 54.103 ms

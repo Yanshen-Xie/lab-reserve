@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+const box = (id, label, sub, x, y, w = 200, h = 64, extra = {}) => ({ id, label, sub, x, y, w, h, shape: 'rect', ...extra });
+const nodes = [
+  { id: 'g1', shape: 'group', label: '表示层 · 浏览器（React 18 + TypeScript + Ant Design 5）', x: 40, y: 30, w: 1320, h: 180, fill: '#f5f8ff', stroke: '#c7d2fe', color: '#2f5bea' },
+  box('w1', '16 个页面', '学生/教师、管理员、系统管理员', 70, 110, 230),
+  box('w2', '周排期组件', '拖选时段、冲突提示、点击候补', 325, 110, 230),
+  box('w3', '统计图表', 'echarts：趋势、利用率、热力图', 580, 110, 230),
+  box('w4', '路由与角色守卫', '按角色显示菜单和页面', 835, 110, 230),
+  box('w5', '接口封装', '携带令牌、统一错误提示', 1090, 110, 240),
+  { id: 'g2', shape: 'group', label: '应用层 · Node.js 20 + Fastify（57 个 REST 接口）', x: 40, y: 280, w: 1320, h: 170, fill: '#f6fbf8', stroke: '#bbe5cb', color: '#15803d' },
+  box('a1', '鉴权', 'JWT 令牌 + 每次回库校验账号', 70, 330, 230, 64, { stroke: '#86c9a0' }),
+  box('a2', '参数校验', 'zod 模式，中文错误提示', 325, 330, 230, 64, { stroke: '#86c9a0' }),
+  box('a3', '权限检查', '角色 + 实验室负责范围', 580, 330, 230, 64, { stroke: '#86c9a0' }),
+  box('a4', '路由模块', '设备、预约、候补、资质、违规…', 835, 330, 230, 64, { stroke: '#86c9a0' }),
+  box('a5', '定时任务', '每分钟 sp_run_jobs，每 10 分钟刷新统计', 1090, 330, 240, 64, { stroke: '#86c9a0' }),
+  { id: 'a6', shape: 'text', label: '错误码映射：存储过程抛出的 LR400/403/404/409 转为对应 HTTP 状态；死锁（40P01）自动重试', x: 70, y: 405, w: 1260, h: 30, size: 13 },
+  { id: 'g3', shape: 'group', label: '数据层 · PostgreSQL 16（业务规则集中在数据库内实现）', x: 40, y: 520, w: 1320, h: 230, fill: '#fffaf2', stroke: '#fcd9a8', color: '#b45309' },
+  box('d1', '23 张基本表', '主码、外码、39 个 CHECK', 70, 570, 230, 64, { stroke: '#f2b46b' }),
+  box('d2', '排他约束 × 4', '预约 / 候补 / 停机 / 暂停不重叠', 325, 570, 230, 64, { stroke: '#f2b46b' }),
+  box('d3', '存储过程 × 21', '预约、取消、审批、候补顺延…', 580, 570, 230, 64, { stroke: '#f2b46b' }),
+  box('d4', '触发器 × 13', '状态机、日志、自动暂停、撤销', 835, 570, 230, 64, { stroke: '#f2b46b' }),
+  box('d5', '视图 × 6 + 物化视图', '设备总览、信用、利用率…', 1090, 570, 240, 64, { stroke: '#f2b46b' }),
+  box('d6', '索引 × 62', 'GiST、部分索引、表达式索引、三元组 GIN', 70, 660, 485, 64, { stroke: '#f2b46b' }),
+  box('d7', '咨询锁 + 行锁', '用户级、设备级串行化，FOR UPDATE SKIP LOCKED', 580, 660, 750, 64, { stroke: '#f2b46b' }),
+];
+const edges = [
+  { from: 'g1', to: 'g2', fromPt: [700, 210], toPt: [700, 280], label: 'HTTP / JSON，Authorization: Bearer 令牌', width: 1.8 },
+  { from: 'g2', to: 'g3', fromPt: [700, 450], toPt: [700, 520], label: 'pg 连接池：调用存储过程、查询视图', width: 1.8 },
+];
+drawDiagram({ width: 1400, height: 780, nodes, edges });
+</script></body></html>

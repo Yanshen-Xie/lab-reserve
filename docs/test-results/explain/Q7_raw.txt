@@ -1,0 +1,16 @@
+-- Q7 两年按月使用时长（直接聚合）
+-- SELECT device_id, date_trunc('month', lower(period)) AS m, sum(extract(epoch FROM check_out_at - check_in_at) / 60)::int FROM reservation WHERE status = 'completed' GROUP BY 1, 2
+-- 参数：[]
+
+HashAggregate  (cost=104410.46..131711.41 rows=810794 width=16) (actual time=754.260..757.380 rows=5400 loops=1)
+  Group Key: device_id, date_trunc('month'::text, lower(period))
+  Planned Partitions: 8  Batches: 1  Memory Usage: 8209kB
+  Buffers: shared hit=15537
+  ->  Seq Scan on reservation  (cost=0.00..31692.37 rows=810794 width=28) (actual time=0.011..362.750 rows=810864 loops=1)
+        Filter: (status = 'completed'::res_status)
+        Rows Removed by Filter: 157248
+        Buffers: shared hit=15537
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.145 ms
+Execution Time: 758.363 ms

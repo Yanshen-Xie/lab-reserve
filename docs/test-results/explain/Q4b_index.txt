@@ -1,0 +1,11 @@
+-- Q4b 爽约扫描（改写：列 < 常量）（使用索引）
+-- SELECT res_id FROM reservation WHERE status = 'approved' AND lower(period) < now() - interval '15 minutes'
+-- 参数：[]
+
+Index Scan using idx_res_approved_start on reservation  (cost=0.29..636.82 rows=16830 width=8) (actual time=0.003..0.003 rows=0 loops=1)
+  Index Cond: (lower(period) < (now() - '00:15:00'::interval))
+  Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.062 ms
+Execution Time: 0.009 ms

@@ -1,0 +1,17 @@
+-- Q1 某设备一周排期（使用索引）
+-- SELECT res_id, lower(period), upper(period), status FROM reservation WHERE device_id = $1 AND period && tstzrange(date_trunc('week', now()), date_trunc('week', now()) + interval '7 days') AND status IN ('pending', 'offered', 'approved', 'in_use', 'completed')
+-- 参数：[2]
+
+Bitmap Heap Scan on reservation  (cost=4.86..171.82 rows=37 width=28) (actual time=0.064..0.101 rows=36 loops=1)
+  Recheck Cond: ((device_id = 2) AND (period && tstzrange(date_trunc('week'::text, now()), (date_trunc('week'::text, now()) + '7 days'::interval))))
+  Filter: (status = ANY ('{pending,offered,approved,in_use,completed}'::res_status[]))
+  Rows Removed by Filter: 5
+  Heap Blocks: exact=41
+  Buffers: shared hit=45
+  ->  Bitmap Index Scan on idx_res_device_period  (cost=0.00..4.85 rows=43 width=0) (actual time=0.054..0.054 rows=41 loops=1)
+        Index Cond: ((device_id = 2) AND (period && tstzrange(date_trunc('week'::text, now()), (date_trunc('week'::text, now()) + '7 days'::interval))))
+        Buffers: shared hit=4
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.122 ms
+Execution Time: 0.120 ms

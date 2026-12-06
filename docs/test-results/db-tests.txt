@@ -1,0 +1,282 @@
+t01_constraints.sql                      通过  29 项
+    PASS 账号只能是字母数字下划线（23514：new row for relation "app_user" violates check constraint "app_user_account_check"）
+    PASS 邮箱格式检查（23514：new row for relation "app_user" violates check constraint "app_user_email_check"）
+    PASS 学号唯一（23505：duplicate key value violates unique constraint "app_user_account_key"）
+    PASS 院系外键（23503：insert or update on table "app_user" violates foreign key constraint "app_user_dept_id_fkey"）
+    PASS 最短时长不能大于最长时长（23514：new row for relation "device" violates check constraint "device_check"）
+    PASS 时长必须是步长的整数倍（23514：new row for relation "device" violates check constraint "device_check1"）
+    PASS 一天只能一个开放时段（主键）（23505：duplicate key value violates unique constraint "device_open_hours_pkey"）
+    PASS 开门时间早于关门时间（23514：new row for relation "device_open_hours" violates check constraint "device_open_hours_check"）
+    PASS 星期取值 1–7（23514：new row for relation "device_open_hours" violates check constraint "device_open_hours_weekday_check"）
+    PASS 同一设备参数名唯一（23505：duplicate key value violates unique constraint "device_param_pkey"）
+    PASS 实验室负责人必须是管理员（LR400：实验室负责人必须是设备管理员）
+    PASS 仍负责实验室的管理员不能降级（LR409：该用户仍是实验室负责人，请先移交实验室）
+    PASS 设备要求等级不能超过证书最高级（LR400：等级 2 超过该类证的最高等级 1）
+    PASS 持证等级不能超过证书最高级（LR400：等级 4 超过该类证的最高等级 3）
+    PASS 排他约束：重叠时段不能同时占用（23P01：conflicting key value violates exclusion constraint "reservation_no_overlap"）
+    PASS 首尾相接的时段可以同时存在
+    PASS 不同设备的同一时段可以同时预约
+    PASS 取消的预约不再占用时段
+    PASS 预约时段必须是左闭右开区间（23514：new row for relation "reservation" violates check constraint "reservation_period_check"）
+    PASS 预约时段必须有结束时间（23514：new row for relation "reservation" violates check constraint "reservation_period_check"）
+    PASS 用途不能为空白（23514：new row for relation "reservation" violates check constraint "reservation_purpose_check"）
+    PASS 新预约不能直接是已完成状态（LR409：新预约的初始状态不能是 completed）
+    PASS 同一设备的停机时段不能重叠（23P01：conflicting key value violates exclusion constraint "device_downtime_device_id_period_excl"）
+    PASS 同一人同一设备的候补时段不能重叠（23P01：conflicting key value violates exclusion constraint "waitlist_entry_user_id_device_id_period_excl"）
+    PASS 已结束的候补必须有结束时间（23514：new row for relation "waitlist_entry" violates check constraint "waitlist_entry_check"）
+    PASS 已通过的申请必须有审核人和审核时间（23514：new row for relation "cert_application" violates check constraint "cert_application_check"）
+    PASS 考核成绩在 0–100 之间（23514：new row for relation "cert_application" violates check constraint "cert_application_exam_score_check"）
+    PASS 同一预约同类违规只记一次（23505：duplicate key value violates unique constraint "uq_violation_res_type"）
+    PASS 违规分在 1–20 之间（23514：new row for relation "violation" violates check constraint "violation_points_check"）
+t02_reservation_rules.sql                通过  39 项
+    PASS 无需审批的设备直接确认（= approved）
+    PASS 创建时写入状态日志（= 提交预约，自动确认）
+    PASS 日志记录操作人（= 8）
+    PASS 与已有预约重叠被拒绝（LR409：该时段已被占用，可以加入候补队列）
+    PASS 完全覆盖已有预约被拒绝（LR409：该时段已被占用，可以加入候补队列）
+    PASS 紧接在已有预约之后可以预约
+    PASS 短于最短时长（LR400：单次预约时长须在 60 到 240 分钟之间）
+    PASS 长于最长时长（LR400：单次预约时长须在 60 到 240 分钟之间）
+    PASS 开始时间没有按步长对齐（LR400：预约时间须按 30 分钟对齐）
+    PASS 结束早于开始（LR400：结束时间必须晚于开始时间）
+    PASS 不能预约过去的时段（LR400：只能预约将来的时段）
+    PASS 开门前不可预约（LR400：所选时段不在设备开放时间内）
+    PASS 关门后不可预约（LR400：所选时段不在设备开放时间内）
+    PASS 周日不开放（LR400：所选时段不在设备开放时间内）
+    PASS 周六 9 点才开门（LR400：所选时段不在设备开放时间内）
+    PASS 周六 15–17 点在开放时间内
+    PASS 超过最多提前天数（LR400：该设备最多提前 14 天预约）
+    PASS 用途不能为空（LR400：请填写实验用途）
+    PASS 设备不存在（LR404：设备不存在）
+    PASS 核磁可以预约到 24:00
+    PASS 不能跨过午夜（LR400：所选时段不在设备开放时间内）
+    PASS 电镜证等级不够（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 1 级））
+    PASS 没有电镜证（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 0 级））
+    PASS 电镜证已过期按 0 级算（LR403：缺少操作资质：电子显微镜操作证（需 1 级，当前 0 级））
+    PASS 到期前结束的时段可以预约
+    PASS 使用途中证书到期不能预约（LR403：缺少操作资质：射线安全操作证（需 1 级，当前 0 级））
+    PASS 证书到期后不能预约（LR403：缺少操作资质：射线安全操作证（需 1 级，当前 0 级））
+    PASS 被吊销的证书不算数（LR403：缺少操作资质：实验室安全准入证（需 1 级，当前 0 级））
+    PASS 透射电镜预约进入待审批（= pending）
+    PASS 负责人收到审批通知（= 1）
+    PASS 其他管理员不收到通知（= 0）
+    PASS 第 6 个生效预约被拒绝（LR409：同时生效的预约最多 5 个，请先完成或取消已有预约）
+    PASS 已结束的预约不计入上限
+    PASS 再约一个又到上限（LR409：同时生效的预约最多 5 个，请先完成或取消已有预约）
+    PASS 维护中的设备不能预约（LR409：设备当前处于维护状态，暂不开放预约）
+    PASS 停机时段内不能预约（LR409：所选时段设备安排了停机维护）
+    PASS 停机结束后可以预约
+    PASS 暂停期内不能预约（LR403：你的预约资格处于暂停期，暂停结束前不能预约）
+    PASS 停用的账号不能预约（LR401：用户不存在或已停用）
+t03_state_machine.sql                    通过  53 项
+    PASS 不能取消别人的预约（LR403：只能取消自己的预约）
+    PASS 其他实验室的管理员不能撤销（LR403：只能取消自己的预约）
+    PASS 管理员撤销必须填写原因（LR400：管理员撤销预约需要填写原因）
+    PASS 本人提前 6 小时取消（= cancelled）
+    PASS 提前取消不记违规（= 0）
+    PASS 不能重复取消（LR409：当前状态的预约不能取消）
+    PASS 负责人撤销记为 revoked（= revoked）
+    PASS 被撤销不记违规（= 0）
+    PASS 被撤销的人收到通知
+    PASS 撤销日志记录操作人是管理员（= 2）
+    PASS 临近取消记违规（= LATE_CANCEL）
+    PASS 临近取消扣 1 分（= 1）
+    PASS 开始前 20 分钟不能签到（LR409：最早在开始前 15 分钟签到）
+    PASS 不能替别人签到（LR404：预约不存在）
+    PASS 开始前 15 分钟可以签到（= in_use）
+    PASS 使用中不能取消（LR409：当前状态的预约不能取消）
+    PASS 不能重复签到（LR409：只有已确认的预约可以签到）
+    PASS 签退后完成（= completed）
+    PASS 记录签退时间（= 2026-12-15 10:50:00+08）
+    PASS 提前签退不记违规（= 0）
+    PASS 状态日志完整记录三次流转（= approved>in_use>completed）
+    PASS 超过 15 分钟宽限不能签到（LR409：已超过签到时限）
+    PASS 定时任务判定 1 个爽约（= 1）
+    PASS 状态变为爽约（= no_show）
+    PASS 爽约扣 3 分（= 3）
+    PASS 系统处理的日志操作人为空
+    PASS 再次执行定时任务不重复处理（= 0）
+    PASS 违规只记一次（= 1）
+    PASS 超时 10 分钟以内不记违规（= 0）
+    PASS 结束后 59 分钟还不自动签退（= 0）
+    PASS 结束 1 小时后系统自动签退（= 1）
+    PASS 自动签退按预约结束时间记（= 2026-12-15 18:00:00+08）
+    PASS 超时 25 分钟记超时违规（管理员代为签退）（= 2）
+    PASS 违规说明写明超时分钟数
+    PASS 其他实验室管理员不能审批（LR403：只能审批自己负责的实验室的设备预约）
+    PASS 学生不能审批（LR403：只能审批自己负责的实验室的设备预约）
+    PASS 驳回必须填写理由（LR400：驳回时请填写理由）
+    PASS 待审批不能签到（LR409：只有已确认的预约可以签到）
+    PASS 驳回（= rejected）
+    PASS 驳回理由写进状态日志
+    PASS 不能重复审批（LR409：该预约不在待审批状态）
+    PASS 系统管理员可以审批任何设备（= approved）
+    PASS 记录审批人（= 3）
+    PASS 开始后不能再审批（LR409：预约开始时间已过，不能再审批）
+    PASS 超时未审批自动失效（= expired）
+    PASS 已完成不能回到已确认（LR409：预约状态不能从 completed 变为 approved）
+    PASS 爽约后不能补签到（LR409：预约状态不能从 no_show 变为 in_use）
+    PASS 预约时段不能直接修改（LR409：预约的设备、预约人和时段不能修改）
+    PASS 已确认不能跳过签到直接完成（LR409：预约状态不能从 approved 变为 completed）
+    PASS 开始前 61 分钟还不提醒（= 0）
+    PASS 开始前 1 小时内发送提醒（= 1）
+    PASS 提醒只发一次（= 1）
+    PASS 30 天内到期的证书提醒一次（= 1）
+t04_waitlist.sql                         通过  38 项
+    PASS 第一位候补排第 1（= 1）
+    PASS 第二位候补排第 2（= 2）
+    PASS 时段部分重叠的也算在队列里（= 3）
+    PASS 空闲时段不能候补（LR409：该时段目前空闲，可以直接预约）
+    PASS 不能候补自己占着的时段（LR409：你已预约了与该时段重叠的时间）
+    PASS 不能重复候补重叠时段（LR409：你已在该设备重叠时段的候补队列中）
+    PASS 没有资质不能候补（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 1 级））
+    PASS 取消后第一位候补拿到名额（= offered）
+    PASS 确认时限 30 分钟（= 2026-12-14 09:30:00+08）
+    PASS 候补记录变为已到名额（= offered）
+    PASS 第二位继续排队（= waiting）
+    PASS 重叠的第三位继续排队（= waiting）
+    PASS 候补者收到名额通知
+    PASS 已到名额的候补不能在候补列表里取消（LR409：只能取消排队中的候补；已到名额请在"我的预约"里确认或放弃）
+    PASS 不能确认别人的名额（LR404：预约不存在）
+    PASS 确认后直接成为已确认预约（= approved）
+    PASS 候补记录标记已接受（= accepted）
+    PASS 顺延预约的状态日志（= offered>approved）
+    PASS A 拿到名额（= offered）
+    PASS 时限内不失效（= 0）
+    PASS 超过时限不能再确认（LR409：已超过确认时限，名额已失效）
+    PASS 定时任务使 A 的名额失效（= 1）
+    PASS A 的候补失效（= expired）
+    PASS 名额顺延给 B（= offered）
+    PASS B 放弃名额（= declined）
+    PASS 放弃候补名额不记违规（= 0）
+    PASS 9–10 顺延成功（= offered）
+    PASS 10–12 顺延成功（= offered）
+    PASS 9–11 与已顺延的重叠，继续排队（= waiting）
+    PASS 资质失效的候补被跳过并结束（= expired）
+    PASS 被跳过的人收到原因通知
+    PASS 提前签退后剩余时段顺延给下一位（= offered）
+    PASS 候补最多 3 条（LR409：同时进行中的候补最多 3 条）
+    PASS 主动取消候补（= cancelled）
+    PASS 不能取消别人的候补（LR404：候补记录不存在）
+    PASS 时段开始后仍在排队的候补自动结束
+    PASS 该候补已结束（= expired）
+    PASS 管理员撤销后候补记为已取消（= cancelled）
+t05_violation_suspension.sql             通过  33 项
+    PASS 第一次爽约后 3 分（= 3）
+    PASS 达到暂停线一半时为警告（= warning）
+    PASS 3 分还未暂停
+    PASS 累计 6 分自动暂停
+    PASS 暂停 14 天（= 2026-12-28 11:20:00+08）
+    PASS 信用视图显示暂停（= suspended）
+    PASS 暂停期内的预约被撤销（= revoked）
+    PASS 暂停时排队中的候补被取消（= cancelled）
+    PASS 暂停期内不能预约（LR403：你的预约资格处于暂停期，暂停结束前不能预约）
+    PASS 申诉理由太短（LR400：申诉理由不少于 5 个字）
+    PASS 不能替别人申诉（LR404：违规记录不存在）
+    PASS 进入申诉中（= appealing）
+    PASS 申诉中仍计分（= 6）
+    PASS 不能重复申诉（LR409：每条违规只能申诉一次）
+    PASS 非该设备负责人不能处理申诉（LR403：无权处理这条申诉）
+    PASS 处理申诉必须填意见（LR400：请填写处理意见）
+    PASS 申诉通过，违规撤销（= revoked）
+    PASS 撤销后回到 3 分（= 3）
+    PASS 分数回落，自动解除暂停
+    PASS 解除后不再处于暂停
+    PASS 解除后可以重新预约
+    PASS 超过 7 天不能申诉（LR409：已超过 7 天申诉期）
+    PASS 非负责人不能记录违规（LR403：只能对自己负责的实验室的预约记录违规）
+    PASS 违规人必须是预约人（LR400：违规用户与预约人不一致）
+    PASS 不关联预约的违规只能系统管理员记录（LR403：不关联预约的违规只能由系统管理员记录）
+    PASS 违规类型必须存在（LR400：违规类型不存在）
+    PASS 不填分数时取类型默认分（= 3）
+    PASS 同一预约同类违规不能重复记（LR409：这次预约已经记录过同类违规）
+    PASS 3 分未暂停
+    PASS 损坏设备 6 分，累计 9 分立即暂停
+    PASS 设备管理员不能手工解除暂停（LR403：只有系统管理员可以解除暂停）
+    PASS 系统管理员手工解除暂停
+    PASS 不能重复解除（LR409：该暂停已结束）
+t06_cert.sql                             通过  31 项
+    PASS 不能越级申请（LR409：需逐级申请：请先取得 电子显微镜操作证 2 级）
+    PASS 已持有的等级不用再申请（LR409：你已持有 电子显微镜操作证 1 级，不需要再申请该等级）
+    PASS 等级超过上限（LR400：电子显微镜操作证 的等级范围是 1 到 3 级）
+    PASS 说明太短（LR400：培训与操作经历说明不少于 10 个字）
+    PASS 同类证只能有一份待审核申请（LR409：该类操作证已有一份待审核的申请）
+    PASS 学生不能审核（LR403：只有管理员可以审核资质）
+    PASS 驳回必须写理由（LR400：驳回时请填写理由）
+    PASS 审核通过前仍不能用场发射电镜（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 1 级））
+    PASS 通过后证书升到 2 级（= 2）
+    PASS 有效期从审核通过起算 24 个月（= 2028-12-14 10:00:00+08）
+    PASS 升级后可以预约场发射电镜
+    PASS 不能重复审核（LR409：该申请已处理）
+    PASS 不及格不能通过（LR409：考核成绩低于 60 分，不能通过）
+    PASS 驳回不及格的申请（= rejected）
+    PASS 驳回不发证
+    PASS 申请人收到结果通知
+    PASS 不能撤回别人的申请（LR404：申请不存在）
+    PASS 撤回申请（= withdrawn）
+    PASS 撤回后不能审核（LR409：该申请已处理）
+    PASS 撤回后可以重新申请
+    PASS 不能审核自己的申请（LR403：不能审核自己的申请）
+    PASS 由其他管理员审核通过
+    PASS 学生不能吊销证书（LR403：只有管理员可以吊销资质）
+    PASS 撤销 1 个依赖电镜证的预约（= 1）
+    PASS 电镜预约被撤销（= revoked）
+    PASS 热分析预约不受影响（= approved）
+    PASS 吊销后不能再预约电镜（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 0 级））
+    PASS 不能重复吊销（LR404：该用户没有有效的此类操作证）
+    PASS 过期证书可以按原等级续期
+    PASS 吊销后不能直接申请原等级（LR409：需逐级申请：请先取得 电子显微镜操作证 1 级）
+    PASS 吊销后可以从 1 级重新申请
+t07_device_status.sql                    通过  32 项
+    PASS 非负责人不能改设备状态（LR403：只能管理自己负责的实验室的设备）
+    PASS 改状态必须写原因（LR400：请填写状态变更原因）
+    PASS 已是该状态（LR409：设备已处于该状态）
+    PASS 故障时撤销 2 个未开始的预约（= 2）
+    PASS 未开始的预约被撤销（= revoked）
+    PASS 正在使用的预约不受影响（= in_use）
+    PASS 排队中的候补被取消（= cancelled）
+    PASS 撤销原因带上故障说明
+    PASS 两位预约人都收到通知（= 2）
+    PASS 设备原因撤销不记违规（= 0）
+    PASS 状态日志记录前后状态、操作人和原因
+    PASS 故障设备不能预约（LR409：设备当前处于故障状态，暂不开放预约）
+    PASS 故障设备没有空闲时段
+    PASS 完整状态历史（含入库）（= available>fault>maintenance>available）
+    PASS 恢复后可以预约
+    PASS 报废是终态，不能恢复（LR409：设备状态不能从 retired 变为 available）
+    PASS 直接改表也不能违反设备状态机（LR409：设备状态不能从 retired 变为 available）
+    PASS 非负责人不能安排停机（LR403：只能管理自己负责的实验室的设备）
+    PASS 停机结束要晚于开始（LR400：结束时间必须晚于开始时间）
+    PASS 撤销与停机时段重叠的 2 个预约（含部分重叠）（= 2）
+    PASS 部分重叠的也撤销（= revoked）
+    PASS 不重叠的保留（= approved）
+    PASS 停机时段不能重叠（LR409：与已有的停机时段重叠）
+    PASS 空闲时段由多区间相减得到（= 12:00-15:00,16:00-22:00）
+    PASS 当天已过去的时间不算空闲（= 12:00-22:00）
+    PASS 周日不开放没有空闲时段（= 0）
+    PASS 非负责人不能删除停机（LR403：只能管理自己负责的实验室的设备）
+    PASS 删除停机后可以重新预约
+    PASS 统计预约时长 120 分钟（= 120）
+    PASS 统计实际使用 90 分钟（= 90）
+    PASS 设备总览带出 2 项资质要求（= 2）
+    PASS 预约明细带出预约人姓名（= 刘思琪）
+t08_security.sql                         通过  18 项
+    PASS 以应用账号身份执行（= labres_app）
+    PASS 不能直接插入预约（42501：permission denied for table reservation）
+    PASS 不能直接修改预约状态（42501：permission denied for table reservation）
+    PASS 不能删除状态日志（42501：permission denied for table reservation_log）
+    PASS 不能直接写违规记录（42501：permission denied for table violation）
+    PASS 不能直接改证书等级（42501：permission denied for table user_cert）
+    PASS 不能删除暂停记录（42501：permission denied for table user_suspension）
+    PASS 设备状态列不能直接修改（列级权限）（42501：permission denied for table device）
+    PASS 内部函数不能直接调用（42501：permission denied for function fn_notify）
+    PASS 不能直接刷新物化视图（42501：must be owner of materialized view mv_device_daily_usage）
+    PASS 可以修改设备的非状态字段
+    PASS 可以把通知标为已读
+    PASS 通过存储过程可以预约
+    PASS 触发器照常写入状态日志（= 1）
+    PASS 通过存储过程可以取消（= cancelled）
+    PASS 通过存储过程可以改设备状态（= maintenance）
+    PASS 通过过程可以刷新物化视图
+    PASS 可以执行定时任务
+合计通过断言 273 项，失败文件 0 个

@@ -1,0 +1,31 @@
+-- Q6 近 30 天各设备使用时长（直接聚合）
+-- SELECT device_id, sum(extract(epoch FROM check_out_at - check_in_at) / 60)::int AS used_min, count(*) AS n FROM reservation WHERE status = 'completed' AND lower(period) >= now() - interval '30 days' AND lower(period) < now() GROUP BY device_id
+-- 参数：[]
+
+Finalize GroupAggregate  (cost=28849.00..28906.96 rows=216 width=16) (actual time=127.861..135.631 rows=216 loops=1)
+  Group Key: device_id
+  Buffers: shared hit=15605
+  ->  Gather Merge  (cost=28849.00..28899.40 rows=432 width=44) (actual time=127.848..135.283 rows=648 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=15605
+        ->  Sort  (cost=27848.98..27849.52 rows=216 width=44) (actual time=123.902..123.913 rows=216 loops=3)
+              Sort Key: device_id
+              Sort Method: quicksort  Memory: 46kB
+              Buffers: shared hit=15605
+              Worker 0:  Sort Method: quicksort  Memory: 46kB
+              Worker 1:  Sort Method: quicksort  Memory: 46kB
+              ->  Partial HashAggregate  (cost=27837.90..27840.60 rows=216 width=44) (actual time=123.756..123.832 rows=216 loops=3)
+                    Group Key: device_id
+                    Batches: 1  Memory Usage: 160kB
+                    Buffers: shared hit=15589
+                    Worker 0:  Batches: 1  Memory Usage: 160kB
+                    Worker 1:  Batches: 1  Memory Usage: 160kB
+                    ->  Parallel Seq Scan on reservation  (cost=0.00..27638.40 rows=13300 width=20) (actual time=111.920..118.036 rows=10872 loops=3)
+                          Filter: ((status = 'completed'::res_status) AND (lower(period) < now()) AND (lower(period) >= (now() - '30 days'::interval)))
+                          Rows Removed by Filter: 311832
+                          Buffers: shared hit=15589
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.183 ms
+Execution Time: 135.682 ms

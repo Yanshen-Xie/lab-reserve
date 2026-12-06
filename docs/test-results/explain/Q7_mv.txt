@@ -1,0 +1,12 @@
+-- Q7 两年按月使用时长（物化视图）
+-- SELECT device_id, date_trunc('month', usage_date) AS m, sum(used_min) FROM mv_device_daily_usage GROUP BY 1, 2
+-- 参数：[]
+
+HashAggregate  (cost=4831.84..5072.89 rows=16070 width=20) (actual time=83.955..84.833 rows=5400 loops=1)
+  Group Key: device_id, date_trunc('month'::text, (usage_date)::timestamp with time zone)
+  Batches: 1  Memory Usage: 1297kB
+  Buffers: shared hit=1216
+  ->  Seq Scan on mv_device_daily_usage  (cost=0.00..3626.56 rows=160704 width=16) (actual time=0.010..56.273 rows=160704 loops=1)
+        Buffers: shared hit=1216
+Planning Time: 0.088 ms
+Execution Time: 85.114 ms

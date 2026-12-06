@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+// 预约状态机（与 res_status_transition 表一致）与设备状态机（与 device_status_transition 表一致）
+const st = (id, label, sub, x, y, fill, stroke) => ({ id, label, sub, x, y, w: 150, h: 58, shape: 'round', fill, stroke, sw: 1.6 });
+const live = ['#eef2ff', '#6d8af5'], end = ['#f8fafc', '#94a3b8'], bad = ['#fef2f2', '#f87171'];
+const nodes = [
+  { id: 'g1', shape: 'group', label: '预约状态（reservation.status）', x: 20, y: 20, w: 1260, h: 560, fill: '#ffffff', stroke: '#e2e8f0' },
+  { id: 's0', shape: 'circle', label: '', x: 52, y: 278, w: 22, h: 22 },
+  st('offered', '候补待确认', 'offered', 190, 80, '#f5f0ff', '#a78bfa'),
+  st('pending', '待审批', 'pending', 190, 260, '#fff7ed', '#fb923c'),
+  st('approved', '已确认', 'approved', 540, 260, '#ecfdf5', '#34d399'),
+  st('in_use', '使用中', 'in_use', 860, 260, ...live),
+  st('completed', '已完成', 'completed', 1110, 260, ...end),
+  st('rejected', '已驳回', 'rejected', 60, 470, ...end),
+  st('expired', '已失效', 'expired', 300, 470, ...end),
+  st('cancelled', '已取消', 'cancelled', 540, 470, ...end),
+  st('revoked', '已撤销', 'revoked', 780, 470, ...end),
+  st('no_show', '爽约', 'no_show', 1020, 470, ...bad),
+  { id: 'g2', shape: 'group', label: '设备状态（device.status）', x: 20, y: 610, w: 1260, h: 250, fill: '#ffffff', stroke: '#e2e8f0' },
+  { id: 'd0', shape: 'circle', label: '', x: 60, y: 724, w: 22, h: 22 },
+  st('available', '可预约', 'available', 170, 706, '#ecfdf5', '#34d399'),
+  st('maintenance', '维护中', 'maintenance', 560, 650, '#fffbeb', '#fbbf24'),
+  st('fault', '故障', 'fault', 560, 770, ...bad),
+  st('retired', '已停用', 'retired', 960, 706, ...end),
+];
+const E = (from, to, label, extra = {}) => ({ from, to, label, ...extra });
+const edges = [
+  E('s0', 'pending', '提交（需审批）'),
+  E('s0', 'approved', '提交（无需审批）', { fromPt: [63, 278], via: [[63, 225], [600, 225]], toPt: [600, 260], labelAt: [520, 225] }),
+  E('s0', 'offered', '候补顺延', { fromPt: [63, 278], via: [[63, 109]], toPt: [190, 109], labelAt: [118, 109] }),
+  E('offered', 'pending', '确认（需审批）', { labelAt: [265, 180] }),
+  E('offered', 'approved', '确认', { fromPt: [340, 100], via: [[650, 100]], toPt: [650, 260], labelAt: [490, 100] }),
+  E('pending', 'approved', '审批通过', { labelAt: [495, 289] }),
+  E('approved', 'in_use', '签到'),
+  E('in_use', 'completed', '签退 / 自动签退'),
+  E('pending', 'rejected', '驳回', { fromPt: [215, 318], via: [[135, 400]], toPt: [135, 470] }),
+  E('pending', 'expired', '超时未审批', { fromPt: [290, 318], via: [[375, 400]], toPt: [375, 470] }),
+  E('offered', 'expired', '确认超时', { fromPt: [340, 125], via: [[440, 125], [440, 420], [400, 420]], toPt: [400, 470], labelAt: [440, 360] }),
+  E('approved', 'cancelled', '取消（临近记 1 分）', { fromPt: [600, 318], toPt: [600, 470] }),
+  E('pending', 'cancelled', '取消', { fromPt: [270, 318], via: [[270, 380], [570, 380]], toPt: [570, 470], labelAt: [480, 380] }),
+  E('approved', 'revoked', '撤销 / 设备故障 / 暂停', { fromPt: [655, 318], via: [[655, 425], [840, 425]], toPt: [840, 470], labelAt: [760, 425] }),
+  E('approved', 'no_show', '未按时签到（定时任务，记 3 分）', { fromPt: [680, 316], via: [[740, 375], [1095, 375]], toPt: [1095, 470], labelAt: [950, 375] }),
+  E('available', 'maintenance', '安排维护'),
+  E('available', 'fault', '报告故障'),
+  E('maintenance', 'available', '维护完成', { fromPt: [560, 690], via: [[420, 690]], toPt: [320, 720], labelAt: [430, 676] }),
+  E('fault', 'available', '修复', { fromPt: [560, 805], via: [[420, 805]], toPt: [320, 750], labelAt: [430, 818] }),
+  E('fault', 'maintenance', '送修', { fromPt: [615, 770], toPt: [615, 708], labelAt: [650, 739] }),
+  E('maintenance', 'fault', '', { fromPt: [670, 708], toPt: [670, 770] }),
+  E('maintenance', 'retired', '报废'), E('fault', 'retired', '报废'),
+  E('d0', 'available', ''),
+];
+drawDiagram({
+  width: 1300, height: 880, nodes, edges,
+  notes: [
+    { x: 1270, y: 52, text: '另外：待审批、候补待确认也可被管理员撤销；签到时间为开始前后 15 分钟内', anchor: 'end', size: 12 },
+    { x: 1270, y: 845, text: '进入维护、故障、停用时，触发器撤销该设备所有未开始的预约并通知预约人', anchor: 'end', size: 12 },
+  ],
+});
+</script></body></html>

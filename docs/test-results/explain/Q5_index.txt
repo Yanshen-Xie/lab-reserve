@@ -1,0 +1,15 @@
+-- Q5 某时段是否空闲（冲突检测）（使用索引）
+-- SELECT EXISTS (SELECT 1 FROM reservation WHERE device_id = $1 AND period && tstzrange(now() + interval '3 days', now() + interval '3 days 2 hours') AND status IN ('pending', 'offered', 'approved', 'in_use'))
+-- 参数：[2]
+
+Result  (cost=8.31..8.32 rows=1 width=1) (actual time=0.024..0.025 rows=1 loops=1)
+  Buffers: shared hit=3
+  InitPlan 1 (returns $0)
+    ->  Index Only Scan using reservation_no_overlap on reservation  (cost=0.29..8.31 rows=1 width=0) (actual time=0.023..0.024 rows=1 loops=1)
+          Index Cond: ((device_id = 2) AND (period && tstzrange((now() + '3 days'::interval), (now() + '3 days 02:00:00'::interval))))
+          Heap Fetches: 1
+          Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.108 ms
+Execution Time: 0.035 ms

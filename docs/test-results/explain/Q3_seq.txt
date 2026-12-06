@@ -1,0 +1,42 @@
+-- Q3 管理员的待审批队列（关闭索引扫描）
+-- SELECT r.res_id, r.device_id, lower(r.period) FROM reservation r JOIN device d ON d.device_id = r.device_id JOIN lab l ON l.lab_id = d.lab_id WHERE r.status = 'pending' AND l.manager_id = $1 ORDER BY lower(r.period) LIMIT 50
+-- 参数：[2]
+
+Limit  (cost=21603.21..21603.68 rows=4 width=20) (actual time=52.917..60.727 rows=50 loops=1)
+  Buffers: shared hit=15746
+  ->  Gather Merge  (cost=21603.21..21603.68 rows=4 width=20) (actual time=52.914..60.719 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=15746
+        ->  Sort  (cost=20603.19..20603.20 rows=2 width=20) (actual time=48.815..48.821 rows=44 loops=3)
+              Sort Key: (lower(r.period))
+              Sort Method: top-N heapsort  Memory: 28kB
+              Buffers: shared hit=15746
+              Worker 0:  Sort Method: top-N heapsort  Memory: 28kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 28kB
+              ->  Hash Join  (cost=21.89..20603.18 rows=2 width=20) (actual time=47.650..48.709 rows=233 loops=3)
+                    Hash Cond: (r.device_id = d.device_id)
+                    Buffers: shared hit=15670
+                    ->  Parallel Seq Scan on reservation r  (cost=0.00..20579.25 rows=538 width=34) (actual time=47.328..48.312 rows=456 loops=3)
+                          Filter: (status = 'pending'::res_status)
+                          Rows Removed by Filter: 322248
+                          Buffers: shared hit=15537
+                    ->  Hash  (cost=21.88..21.88 rows=1 width=4) (actual time=0.148..0.150 rows=95 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                          Buffers: shared hit=21
+                          ->  Hash Join  (cost=13.14..21.88 rows=1 width=4) (actual time=0.060..0.134 rows=95 loops=3)
+                                Hash Cond: (d.lab_id = l.lab_id)
+                                Buffers: shared hit=21
+                                ->  Seq Scan on device d  (cost=0.00..8.16 rows=216 width=8) (actual time=0.022..0.059 rows=216 loops=3)
+                                      Buffers: shared hit=18
+                                ->  Hash  (cost=13.12..13.12 rows=1 width=4) (actual time=0.021..0.022 rows=2 loops=3)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared hit=3
+                                      ->  Seq Scan on lab l  (cost=0.00..13.12 rows=1 width=4) (actual time=0.010..0.011 rows=2 loops=3)
+                                            Filter: (manager_id = 2)
+                                            Rows Removed by Filter: 3
+                                            Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.333 ms
+Execution Time: 60.764 ms

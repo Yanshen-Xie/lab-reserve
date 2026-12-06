@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+// 用例图：系统边界内是用例（椭圆），边界外是参与者
+const actor = (id, label, x, y) => ({ id, label, x, y, w: 120, h: 50, shape: 'rect', fill: '#f1f5f9', stroke: '#64748b', sw: 1.6 });
+const uc = (id, label, cx, cy, w = 190) => ({ id, label, x: cx - w / 2, y: cy - 22, w, h: 44, shape: 'ellipse', fill: '#eef2ff', stroke: '#6d8af5', size: 13.5 });
+const nodes = [
+  { id: 'sys', shape: 'group', label: '精仪约预约系统', x: 200, y: 20, w: 900, h: 760, fill: '#fcfdff', stroke: '#c7d2fe', color: '#2f5bea' },
+  actor('U', '学生 / 教师', 30, 330), actor('A', '设备管理员', 1150, 230), actor('S', '系统管理员', 1150, 560), actor('C', '系统时钟', 1150, 700),
+  // 用户用例
+  uc('u1', '浏览设备与排期', 380, 80), uc('u2', '预约设备', 380, 150), uc('u3', '加入候补 / 确认名额', 380, 220),
+  uc('u4', '取消预约', 380, 290), uc('u5', '签到 / 签退', 380, 360), uc('u6', '申请操作资质', 380, 430),
+  uc('u7', '查看信用 / 申诉违规', 380, 500), uc('u8', '接收通知', 380, 570),
+  // 管理员用例
+  uc('a1', '审批 / 撤销预约', 820, 110), uc('a2', '审核 / 吊销资质', 820, 180), uc('a3', '维护设备档案', 820, 250),
+  uc('a4', '变更设备状态 / 安排停机', 820, 320), uc('a5', '记录违规 / 处理申诉', 820, 390), uc('a6', '查看统计报表', 820, 460),
+  // 系统管理员用例
+  uc('s1', '管理用户与角色', 820, 540), uc('s2', '维护基础数据与参数', 820, 600), uc('s3', '解除预约暂停', 820, 660),
+  // 定时用例
+  uc('c1', '判定爽约 / 失效 / 提醒', 600, 730, 210),
+  // 包含关系
+  uc('i1', '校验资格与冲突', 620, 150, 170),
+];
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+const left = (id) => [byId[id].x, byId[id].y + byId[id].h / 2];
+const right = (id) => [byId[id].x + byId[id].w, byId[id].y + byId[id].h / 2];
+const L = (from, to, toPt) => ({ from, to, arrow: false, toPt, fromPt: undefined });
+const edges = [
+  ...['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'].map((u) => ({ from: 'U', to: u, arrow: false, fromPt: [150, 355], toPt: left(u) })),
+  ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((u) => ({ from: 'A', to: u, arrow: false, fromPt: [1150, 255], toPt: right(u) })),
+  ...['s1', 's2', 's3'].map((u) => ({ from: 'S', to: u, arrow: false, fromPt: [1150, 585], toPt: right(u) })),
+  { from: 'C', to: 'c1', arrow: false, fromPt: [1150, 725], toPt: right('c1') },
+  // 泛化：系统管理员 → 设备管理员（空心三角用普通箭头加文字说明代替）
+  { from: 'S', to: 'A', fromPt: [1210, 560], toPt: [1210, 280], label: '泛化', labelAt: [1240, 420] },
+  { from: 'u2', to: 'i1', dashed: true, fromPt: right('u2'), toPt: left('i1'), label: '«include»', size: 11.5, labelAt: [503, 128] },
+  { from: 'u3', to: 'i1', dashed: true, fromPt: right('u3'), via: [[540, 220]], toPt: [600, 172], label: '«include»', size: 11.5, labelAt: [560, 205] },
+];
+drawDiagram({ width: 1300, height: 800, nodes, edges,
+  notes: [{ x: 1290, y: 790, text: '系统管理员是设备管理员的泛化子类，拥有其全部用例', anchor: 'end', size: 12 }] });
+</script></body></html>

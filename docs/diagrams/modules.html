@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+// 功能模块图：根节点 → 四个子系统 → 功能
+const cols = [
+  { name: '用户服务', sub: '学生 / 教师', color: '#2f5bea', items: ['设备库浏览与检索', '周排期查看与拖选预约', '我的预约（签到、签退、取消）', '候补队列与名额确认', '操作资质申请与撤回', '信用分查看与违规申诉', '站内通知'] },
+  { name: '实验室管理', sub: '设备管理员', color: '#15803d', items: ['预约审批与撤销', '资质审核与吊销', '设备信息、参数与开放时间', '设备状态变更与停机计划', '违规记录与申诉处理', '统计报表'] },
+  { name: '系统管理', sub: '系统管理员', color: '#7c3aed', items: ['用户与角色管理', '账号停用与重置密码', '预约暂停记录与手工解除', '业务参数配置', '实验室负责人指定'] },
+  { name: '后台任务', sub: '定时执行', color: '#b45309', items: ['爽约判定与扣分', '超时未审批失效', '候补名额超时顺延', '超时未签退自动签退', '过期候补清理', '统计物化视图刷新'] },
+];
+const nodes = [{ id: 'root', label: '精仪约 · 高校实验室精密设备预约系统', x: 450, y: 50, w: 500, h: 56, shape: 'rect', fill: '#1e3a8a', stroke: '#1e3a8a', color: '#ffffff', size: 16 }];
+const edges = [];
+const colW = 300, gap = 30, x0 = 40;
+cols.forEach((c, i) => {
+  const x = x0 + i * (colW + gap);
+  nodes.push({ id: 'c' + i, label: c.name, sub: c.sub, x, y: 170, w: colW, h: 60, shape: 'rect', stroke: c.color, sw: 2, fill: '#fff' });
+  edges.push({ from: 'root', to: 'c' + i, fromPt: [700, 106], via: [[700, 138], [x + colW / 2, 138]], toPt: [x + colW / 2, 170], arrow: false });
+  c.items.forEach((it, k) => {
+    const y = 270 + k * 62;
+    nodes.push({ id: 'i' + i + k, label: it, x: x + 40, y, w: colW - 40, h: 44, shape: 'rect', bold: false, size: 13.5, stroke: '#cbd5e1' });
+    edges.push({ from: 'c' + i, to: 'i' + i + k, fromPt: [x + 18, 230], via: [[x + 18, y + 22]], toPt: [x + 40, y + 22], arrow: false, color: c.color });
+  });
+});
+drawDiagram({ width: 1400, height: 730, nodes, edges });
+</script></body></html>

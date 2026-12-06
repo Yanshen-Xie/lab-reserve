@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="app"></div><script src="lib.js"></script><script>
+// 顶层数据流图（系统环境图）
+const ext = (id, label, cx, cy) => ({ id, label, x: cx - 90, y: cy - 30, w: 180, h: 60, shape: 'rect', fill: '#f1f5f9', stroke: '#64748b', sw: 1.6 });
+const nodes = [
+  { id: 'S', label: '0\n精仪约预约系统', x: 500, y: 300, w: 300, h: 150, shape: 'ellipse', fill: '#eef2ff', stroke: '#2f5bea', bold: true, size: 16 },
+  ext('U', '学生 / 教师', 130, 375), ext('A', '设备管理员', 1170, 375), ext('SA', '系统管理员', 650, 70), ext('CK', '系统时钟', 650, 690),
+];
+const edges = [
+  { from: 'U', to: 'S', fromPt: [220, 350], toPt: [505, 350], label: '预约、候补、签到签退、资质申请、申诉', labelAt: [362, 335] },
+  { from: 'S', to: 'U', fromPt: [505, 400], toPt: [220, 400], label: '排期、预约结果、通知、信用分', labelAt: [362, 418] },
+  { from: 'A', to: 'S', fromPt: [1080, 350], toPt: [795, 350], label: '审批、资质审核、设备状态、停机、申诉处理', labelAt: [938, 335] },
+  { from: 'S', to: 'A', fromPt: [795, 400], toPt: [1080, 400], label: '待办事项、统计报表', labelAt: [938, 418] },
+  { from: 'SA', to: 'S', fromPt: [620, 100], toPt: [620, 302], label: '用户、角色、业务参数', labelAt: [540, 200] },
+  { from: 'S', to: 'SA', fromPt: [680, 302], toPt: [680, 100], label: '信用状况、暂停记录', labelAt: [760, 200] },
+  { from: 'CK', to: 'S', fromPt: [650, 660], toPt: [650, 448], label: '每分钟触发定时处理', labelAt: [650, 560] },
+];
+drawDiagram({ width: 1300, height: 740, nodes, edges });
+</script></body></html>

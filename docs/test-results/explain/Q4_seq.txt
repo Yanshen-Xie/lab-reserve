@@ -1,0 +1,16 @@
+-- Q4 爽约扫描（原写法：列上做加法）（关闭索引扫描）
+-- SELECT res_id FROM reservation WHERE status = 'approved' AND lower(period) + interval '15 minutes' < now()
+-- 参数：[]
+
+Gather  (cost=1000.00..26185.35 rows=5723 width=8) (actual time=52.353..59.615 rows=0 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=15601
+  ->  Parallel Seq Scan on reservation  (cost=0.00..24613.05 rows=2385 width=8) (actual time=49.009..49.010 rows=0 loops=3)
+        Filter: ((status = 'approved'::res_status) AND ((lower(period) + '00:15:00'::interval) < now()))
+        Rows Removed by Filter: 322704
+        Buffers: shared hit=15601
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.127 ms
+Execution Time: 59.629 ms
