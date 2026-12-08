@@ -88,6 +88,7 @@ export default function DeviceForm({ open, deviceId, onClose, onSaved }: Props) 
       extra={<Space><Button onClick={onClose}>取消</Button><Button type="primary" loading={saving} onClick={save}>保存</Button></Space>}
     >
       {err && <Alert type="error" showIcon message={err} style={{ marginBottom: 16 }} />}
+      {deviceId && <Alert type="info" showIcon message="保存后，新预约规则立即生效。不符合规则的未开始预约和候补会结束，并通知相应用户。" style={{ marginBottom: 16 }} />}
       <Form form={form} layout="vertical" requiredMark="optional">
         <Row gutter={12}>
           <Col span={12}><Form.Item name="name" label="设备名称" rules={[{ required: true, min: 2, max: 64 }]}><Input /></Form.Item></Col>

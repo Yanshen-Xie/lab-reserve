@@ -192,6 +192,7 @@ export default async function deviceRoutes(app: FastifyInstance) {
   // ---- 管理功能 ----
   async function saveDevice(actor: number, body: DeviceBody, deviceId?: number) {
     return tx(async (c) => {
+      await c.query('SELECT fn_lock_schedule(true)');
       await c.query('SELECT fn_set_actor($1)', [actor]);
       const values = [
         body.assetNo, body.name, body.model, body.manufacturer, body.categoryId, body.labId, body.needsApproval,
@@ -228,6 +229,7 @@ export default async function deviceRoutes(app: FastifyInstance) {
       for (const h of body.openHours) {
         await c.query('INSERT INTO device_open_hours VALUES ($1, $2, $3, $4)', [did, h.weekday, h.openTime, h.closeTime]);
       }
+      if (deviceId !== undefined) await c.query('SELECT sp_revalidate_device($1, $2)', [actor, did]);
       return did;
     });
   }

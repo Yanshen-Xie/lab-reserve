@@ -2,15 +2,15 @@
 -- SELECT res_id FROM reservation WHERE status = 'approved' AND lower(period) < now() - interval '15 minutes'
 -- 参数：[]
 
-Gather  (cost=1000.00..27296.05 rows=16830 width=8) (actual time=53.133..59.391 rows=0 loops=1)
+Gather  (cost=1000.00..26965.32 rows=14176 width=8) (actual time=114.963..130.039 rows=0 loops=1)
   Workers Planned: 2
   Workers Launched: 2
-  Buffers: shared hit=15601
-  ->  Parallel Seq Scan on reservation  (cost=0.00..24613.05 rows=7012 width=8) (actual time=49.503..49.504 rows=0 loops=3)
+  Buffers: shared hit=15198 read=364
+  ->  Parallel Seq Scan on reservation  (cost=0.00..24547.72 rows=5907 width=8) (actual time=54.814..54.814 rows=0 loops=3)
         Filter: ((status = 'approved'::res_status) AND (lower(period) < (now() - '00:15:00'::interval)))
-        Rows Removed by Filter: 322704
-        Buffers: shared hit=15601
+        Rows Removed by Filter: 321768
+        Buffers: shared hit=15198 read=364
 Planning:
-  Buffers: shared hit=2
-Planning Time: 0.203 ms
-Execution Time: 59.411 ms
+  Buffers: shared hit=3
+Planning Time: 0.352 ms
+Execution Time: 130.073 ms

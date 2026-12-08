@@ -71,6 +71,13 @@ async function main() {
 
   const admin = await connect();
   const q = async (sql: string, p: unknown[] = []) => (await admin.query(sql, p)).rows;
+  const capacity = (await q(`SELECT current_setting('max_connections')::int AS maximum,
+    current_setting('superuser_reserved_connections')::int + current_setting('reserved_connections')::int AS reserved,
+    (SELECT count(*)::int FROM pg_stat_activity WHERE backend_type='client backend') AS used`))[0];
+  if (capacity.maximum - capacity.reserved - capacity.used < 108) {
+    await admin.end();
+    throw new Error(`并发测试峰值需要109个业务与控制连接，当前max_connections=${capacity.maximum}，请按README为测试实例配置160或以上`);
+  }
   const sem = (await q("SELECT device_id FROM device WHERE asset_no = 'ATC-EM-0001'"))[0].device_id as number;
 
   // 准备 100 名具备扫描电镜资质的测试用户
@@ -141,6 +148,18 @@ async function main() {
   // ---------------- C3 ----------------
   log('\n[C3] 同一用户 20 个连接同时预约 20 个不同时段（每人同时生效上限 5 个）');
   const one = users[99];
+  // 跨设备请求不能依赖某一台设备的锁来保护用户总配额。
+  const quotaDevices = (await q(`INSERT INTO device
+    (asset_no,name,model,manufacturer,category_id,lab_id,needs_approval,slot_step_min,min_slot_min,max_slot_min,
+     max_advance_days,purchase_value,purchase_date)
+    SELECT 'BENCH-Q-'||lpad(g::text,2,'0'),'配额测试设备'||g,d.model,d.manufacturer,d.category_id,d.lab_id,
+           false,d.slot_step_min,d.min_slot_min,d.max_slot_min,d.max_advance_days,0,d.purchase_date
+    FROM generate_series(1,20) g CROSS JOIN device d WHERE d.device_id=$1 RETURNING device_id`,[sem]))
+    .map((x)=>x.device_id as number);
+  await q(`INSERT INTO device_open_hours SELECT d.device_id,h.weekday,h.open_time,h.close_time
+    FROM device d CROSS JOIN device_open_hours h WHERE d.asset_no LIKE 'BENCH-Q-%' AND h.device_id=$1`,[sem]);
+  await q(`INSERT INTO device_requirement SELECT d.device_id,r.cert_type_id,r.min_level
+    FROM device d CROSS JOIN device_requirement r WHERE d.asset_no LIKE 'BENCH-Q-%' AND r.device_id=$1`,[sem]);
   // 第 1–3 天的奇数整点（与 C1 用过的偶数整点错开）
   const c3Clients = clients.slice(0, 20);
   const c3Run = async (fn: string) => {
@@ -148,7 +167,7 @@ async function main() {
     const res = await together(c3Clients, (c, i) => {
       const day = 1 + Math.floor(i / 7);
       const h = 9 + (i % 7) * 2;
-      return c.query(`SELECT ${fn}($1, $2, $3, $4, $5)`, [one, sem, ts(day, `${String(h).padStart(2, '0')}:00`),
+      return c.query(`SELECT ${fn}($1, $2, $3, $4, $5)`, [one, quotaDevices[i], ts(day, `${String(h).padStart(2, '0')}:00`),
         ts(day, `${String(h + 1).padStart(2, '0')}:00`), '同一人并发']);
     });
     const n = (await q("SELECT count(*)::int AS n FROM reservation WHERE user_id = $1 AND status = 'approved'", [one]))[0].n;
@@ -250,6 +269,16 @@ async function main() {
   }
   log(`  结论：不满足"恰好一次审批生效、只有一条审批日志"的轮数 = ${c6Bad}`);
 
+  const failed = [
+    [c1Bad === 0 && overlap[0].n === 0, 'C1 同设备时段互斥'],
+    [doubleRounds > 0 && extra > 0, 'C2 无约束对照组出现重复占用'],
+    [withLock.ok === 5 && withLock.n === 5 && worst > 5, 'C3 跨设备用户配额及去锁对照'],
+    [c4Bad === 0, 'C4 取消、抢订与候补一致性'],
+    [counted === 300 && errors === 0 && vio.n === 300 && vio.d === 300, 'C5 定时任务幂等'],
+    [c6Bad === 0, 'C6 审批生效一次'],
+  ].filter(([ok]) => !ok).map(([,name]) => name);
+  log(failed.length ? `FAIL ${failed.join('；')}` : '全部6组并发实验的不变量检查通过。');
+
   await Promise.all(clients.map((c) => c.end()));
   await admin.end();
 
@@ -257,6 +286,7 @@ async function main() {
   mkdirSync(out, { recursive: true });
   writeFileSync(resolve(out, 'concurrency.txt'), lines.join('\n') + '\n');
   log(`\n结果已写入 docs/test-results/concurrency.txt`);
+  if (failed.length) throw new Error(`并发一致性检查失败：${failed.join('；')}`);
 }
 
 main().catch((e) => {

@@ -1,0 +1,13 @@
+{
+  "postgres_version": "PostgreSQL 16.16, compiled by Visual C++ build 1944, 64-bit",
+  "max_connections": "160",
+  "tables": 23,
+  "foreign_keys": 36,
+  "checks": 39,
+  "exclusions": 4,
+  "indexes": 65,
+  "triggers": 13,
+  "views": 6,
+  "materialized_views": 1,
+  "business_routines": 22
+}

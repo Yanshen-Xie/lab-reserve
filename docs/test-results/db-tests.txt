@@ -87,7 +87,7 @@ t03_state_machine.sql                    通过  53 项
     PASS 使用中不能取消（LR409：当前状态的预约不能取消）
     PASS 不能重复签到（LR409：只有已确认的预约可以签到）
     PASS 签退后完成（= completed）
-    PASS 记录签退时间（= 2026-12-15 10:50:00+08）
+    PASS 记录签退时间（= 2026-12-22 10:50:00+08）
     PASS 提前签退不记违规（= 0）
     PASS 状态日志完整记录三次流转（= approved>in_use>completed）
     PASS 超过 15 分钟宽限不能签到（LR409：已超过签到时限）
@@ -100,7 +100,7 @@ t03_state_machine.sql                    通过  53 项
     PASS 超时 10 分钟以内不记违规（= 0）
     PASS 结束后 59 分钟还不自动签退（= 0）
     PASS 结束 1 小时后系统自动签退（= 1）
-    PASS 自动签退按预约结束时间记（= 2026-12-15 18:00:00+08）
+    PASS 自动签退按预约结束时间记（= 2026-12-22 18:00:00+08）
     PASS 超时 25 分钟记超时违规（管理员代为签退）（= 2）
     PASS 违规说明写明超时分钟数
     PASS 其他实验室管理员不能审批（LR403：只能审批自己负责的实验室的设备预约）
@@ -131,7 +131,7 @@ t04_waitlist.sql                         通过  38 项
     PASS 不能重复候补重叠时段（LR409：你已在该设备重叠时段的候补队列中）
     PASS 没有资质不能候补（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 1 级））
     PASS 取消后第一位候补拿到名额（= offered）
-    PASS 确认时限 30 分钟（= 2026-12-14 09:30:00+08）
+    PASS 确认时限 30 分钟（= 2026-12-21 09:30:00+08）
     PASS 候补记录变为已到名额（= offered）
     PASS 第二位继续排队（= waiting）
     PASS 重叠的第三位继续排队（= waiting）
@@ -166,7 +166,7 @@ t05_violation_suspension.sql             通过  33 项
     PASS 达到暂停线一半时为警告（= warning）
     PASS 3 分还未暂停
     PASS 累计 6 分自动暂停
-    PASS 暂停 14 天（= 2026-12-28 11:20:00+08）
+    PASS 暂停 14 天（= 2027-01-04 11:20:00+08）
     PASS 信用视图显示暂停（= suspended）
     PASS 暂停期内的预约被撤销（= revoked）
     PASS 暂停时排队中的候补被取消（= cancelled）
@@ -205,7 +205,7 @@ t06_cert.sql                             通过  31 项
     PASS 驳回必须写理由（LR400：驳回时请填写理由）
     PASS 审核通过前仍不能用场发射电镜（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 1 级））
     PASS 通过后证书升到 2 级（= 2）
-    PASS 有效期从审核通过起算 24 个月（= 2028-12-14 10:00:00+08）
+    PASS 有效期从审核通过起算 24 个月（= 2028-12-21 10:00:00+08）
     PASS 升级后可以预约场发射电镜
     PASS 不能重复审核（LR409：该申请已处理）
     PASS 不及格不能通过（LR409：考核成绩低于 60 分，不能通过）
@@ -279,4 +279,36 @@ t08_security.sql                         通过  18 项
     PASS 通过存储过程可以改设备状态（= maintenance）
     PASS 通过过程可以刷新物化视图
     PASS 可以执行定时任务
-合计通过断言 273 项，失败文件 0 个
+t09_consistency.sql                      通过  31 项
+    PASS 满额候补递补保持五个预约上限（= 5）
+    PASS 满额候补保留排队（= waiting）
+    PASS 配额释放后定时任务重试空闲候补（= offered）
+    PASS 确认候补继续满足预约上限（= 5）
+    PASS 前人未签退时拒绝相邻预约提前签到（LR409：设备仍有使用者，请等待上一位签退后再签到）
+    PASS 数据库唯一索引拒绝同设备两条使用中记录（23505：duplicate key value violates unique constraint "uq_reservation_device_in_use"）
+    PASS 实际使用保持单人（= 1）
+    PASS 前人签退后正常交接（= in_use）
+    PASS 复合外键保证关联违规的用户与预约人一致（23503：insert or update on table "violation" violates foreign key constraint "violation_reservation_user_fkey"）
+    PASS 吊销撤销已分配候补预约（= revoked）
+    PASS 吊销同步关闭候补记录（= cancelled）
+    PASS 吊销候补填入结束时间
+    PASS 释放名额递补下一位合格候补（= offered）
+    PASS 待审批超时失效（= expired）
+    PASS 待审批超时后递补尚未开始的子时段（= offered）
+    PASS 未来子时段生成一条待确认名额（= 1）
+    PASS 需审批设备的候补确认后进入审批（= pending）
+    PASS 候补确认后通知设备负责人审批
+    PASS 吊销同步撤回旧待审核升级申请（= withdrawn）
+    PASS 吊销后的旧升级申请不能批准（LR409：该申请已处理）
+    PASS 拒绝旧申请后证书仍无效（= 0）
+    PASS 吊销后可正常从初级重新取得资格（= 1）
+    PASS 提高资质要求后复核撤销一条预约（= 1）
+    PASS 不合格旧预约被撤销（= revoked）
+    PASS 不合格排队候补被关闭（= expired）
+    PASS 规则变更撤销不记用户违规（= 0）
+    PASS 规则变更通知预约人
+    PASS 签到再次核验现有操作证等级（LR403：缺少操作资质：电子显微镜操作证（需 3 级，当前 2 级））
+    PASS 签到被拒绝时预约状态保持原值（= approved）
+    PASS 证书在结束前半秒到期也不能预约（LR403：缺少操作资质：电子显微镜操作证（需 2 级，当前 0 级））
+    PASS 证书在左闭右开时段结束瞬间到期可以预约
+合计通过断言 304 项，失败文件 0 个

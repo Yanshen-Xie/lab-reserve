@@ -247,6 +247,10 @@ CREATE TABLE reservation (
         WHERE (status IN ('pending', 'offered', 'approved', 'in_use'))
 );
 
+-- 计划区间首尾相接仍可能提前签到，实际使用状态另行保证每台设备至多一人。
+CREATE UNIQUE INDEX uq_reservation_device_in_use ON reservation (device_id) WHERE status = 'in_use';
+CREATE UNIQUE INDEX uq_reservation_id_user ON reservation (res_id, user_id);
+
 -- 预约状态允许的流转
 CREATE TABLE res_status_transition (
     from_status res_status   NOT NULL,
@@ -280,7 +284,7 @@ CREATE TABLE violation_type (
 CREATE TABLE violation (
     vio_id         bigserial    PRIMARY KEY,
     user_id        int          NOT NULL REFERENCES app_user (user_id),
-    res_id         bigint       REFERENCES reservation (res_id),
+    res_id         bigint,
     vio_type       varchar(16)  NOT NULL REFERENCES violation_type (code),
     points         smallint     NOT NULL CHECK (points BETWEEN 1 AND 20),
     description    varchar(200) NOT NULL,
@@ -294,7 +298,9 @@ CREATE TABLE violation (
     handle_comment varchar(200),
     CHECK ((appeal_reason IS NULL) = (appealed_at IS NULL)),
     CHECK (status <> 'appealing' OR appeal_reason IS NOT NULL),
-    CHECK ((handled_by IS NULL) = (handled_at IS NULL))
+    CHECK ((handled_by IS NULL) = (handled_at IS NULL)),
+    CONSTRAINT violation_reservation_user_fkey FOREIGN KEY (res_id, user_id)
+        REFERENCES reservation (res_id, user_id)
 );
 -- 同一次预约的同一类违规只记一次（定时任务重复执行、并发执行时保证幂等）
 CREATE UNIQUE INDEX uq_violation_res_type ON violation (res_id, vio_type) WHERE res_id IS NOT NULL;

@@ -1,0 +1,14 @@
+
+> lab-reserve-server@1.0.0 test
+> vitest run test/migration.test.ts --reporter=verbose
+
+
+ RUN  v2.1.9 <project>/server
+
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 5109ms
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 4283ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  18:00:05
+   Duration  20.10s (transform 310ms, setup 0ms, collect 1.51s, tests 18.13s, environment 0ms, prepare 169ms)

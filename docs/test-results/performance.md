@@ -1,25 +1,25 @@
 # 索引与查询优化对比结果
 
-生成时间：2026-12-05T04:44:54.508Z；PostgreSQL 16.16；数据量：预约 968112 条（表与索引共 272 MB），设备 216 台，用户 3028 人。
+生成时间：2026-12-08T10:10:04.198Z；PostgreSQL 16.16；数据量：预约 965304 条（表与索引共 300 MB），设备 216 台，用户 3028 人。
 查询类每项执行 7 次取 EXPLAIN ANALYZE 执行时间的中位数；"对照"列为同一 SQL 在关闭索引扫描后的时间（Q6、Q7 为直接在预约表上聚合）。执行计划原文见 explain/ 目录。
 
 | 编号 | 查询 | 优化手段 | 优化后 (ms) | 对照 (ms) | 提升 |
 |---|---|---|---:|---:|---:|
-| Q1 | 某设备一周排期 | idx_res_device_period（GiST，全部状态） | 0.13 | 61.22 | 460 倍 |
-| Q2 | 我的预约（最近 20 条） | idx_res_user_start（user_id, lower(period) DESC） | 0.04 | 53.25 | 1521 倍 |
-| Q3 | 管理员的待审批队列 | idx_res_pending（部分索引） | 0.77 | 59.54 | 77.5 倍 |
-| Q4 | 爽约扫描（原写法：列上做加法） | idx_res_approved_start（部分索引） | 3.71 | 59.59 | 16.1 倍 |
-| Q4b | 爽约扫描（改写：列 < 常量） | idx_res_approved_start（部分索引） | 0.01 | 59.73 | 5973 倍 |
-| Q5 | 某时段是否空闲（冲突检测） | reservation_no_overlap（GiST） | 0.04 | 59.86 | 1535 倍 |
-| Q6 | 近 30 天各设备使用时长 | 物化视图 mv_device_daily_usage | 15.10 | 135.29 | 9.0 倍 |
-| Q7 | 两年按月使用时长 | 物化视图 mv_device_daily_usage | 84.58 | 754.63 | 8.9 倍 |
+| Q1 | 某设备一周排期 | idx_res_device_period（GiST，全部状态） | 0.13 | 107.52 | 860 倍 |
+| Q2 | 我的预约（最近 20 条） | idx_res_user_start（user_id, lower(period) DESC） | 0.03 | 94.75 | 3056 倍 |
+| Q3 | 管理员的待审批队列 | idx_res_pending（部分索引） | 0.82 | 95.43 | 116 倍 |
+| Q4 | 爽约扫描（原写法：列上做加法） | idx_res_approved_start（部分索引） | 2.66 | 110.38 | 41.6 倍 |
+| Q4b | 爽约扫描（改写：列 < 常量） | idx_res_approved_start（部分索引） | 0.03 | 108.32 | 4166 倍 |
+| Q5 | 某时段是否空闲（冲突检测） | reservation_no_overlap（GiST） | 0.06 | 105.80 | 1734 倍 |
+| Q6 | 近 30 天各设备使用时长 | 物化视图 mv_device_daily_usage | 5.35 | 194.94 | 36.5 倍 |
+| Q7 | 两年按月使用时长 | 物化视图 mv_device_daily_usage | 126.37 | 1136.93 | 9.0 倍 |
 
-物化视图并发刷新（REFRESH MATERIALIZED VIEW CONCURRENTLY）一次耗时 4700 ms，由后端每 10 分钟执行一次。
+物化视图并发刷新（REFRESH MATERIALIZED VIEW CONCURRENTLY）一次耗时 8372 ms，由后端每 10 分钟执行一次。
 
 ## 写入代价
 
-一次插入 20000 条不重叠的预约：带排他约束、外键、CHECK、全部索引和触发器的 reservation 表耗时 2134 ms，没有任何约束和索引的裸表耗时 57 ms（各 5 次取中位数，事务回滚不留数据）。
+一次插入 20000 条不重叠的预约：带排他约束、外键、CHECK、全部索引和触发器的 reservation 表耗时 3208 ms，没有任何约束和索引的裸表耗时 97 ms（各 5 次取中位数，事务回滚不留数据）。
 
 ## 业务过程耗时
 
-在上述数据量下连续调用 200 次 sp_create_reservation（含资质、开放时间、停机、上限、冲突等全部检查）：平均 2.73 ms，P95 3.57 ms，最大 9.51 ms。
+在上述数据量下连续调用 200 次 sp_create_reservation（含资质、开放时间、停机、上限、冲突等全部检查）：平均 4.42 ms，P95 5.91 ms，最大 35.06 ms。

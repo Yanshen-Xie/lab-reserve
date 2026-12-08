@@ -5,8 +5,8 @@
 <script src="lib.js"></script>
 <script>
 // 概念模型：实体只列出主码（下划线）和主要属性；联系用菱形表示，端点旁标注基数
-const ent = (id, label, x, y, attrs, w = 180) => ({ id, label, x, y, w, h: 32 + attrs.length * 19 + 10, shape: 'entity', attrs });
-const rel = (id, label, cx, cy) => ({ id, label, x: cx - 46, y: cy - 27, w: 92, h: 54, shape: 'diamond', size: 13.5 });
+const ent = (id, label, x, y, attrs, w = 180) => ({ id, label, x, y, w, h: 32 + attrs.length * 19 + 10, shape: 'entity', attrs, weak: ['P','O'].includes(id) });
+const rel = (id, label, cx, cy) => ({ id, label, x: cx - 46, y: cy - 27, w: 92, h: 54, shape: 'diamond', size: 13.5, identifying: ['r10','r11'].includes(id) });
 const nodes = [
   ent('D', '院系', 60, 100, ['#dept_id', 'code', 'name']),
   ent('L', '实验室', 380, 100, ['#lab_id', 'name', 'building', 'room']),
@@ -36,7 +36,7 @@ const L = (from, to, endLabels, extra = {}) => ({ from, to, arrow: false, endLab
 const edges = [
   L('D', 'r1', ['1', ''], { fromPt: [110, 199] }), L('r1', 'U', ['', 'N'], { toPt: [110, 560] }),
   L('D', 'r2', ['1', '']), L('r2', 'L', ['', 'N']),
-  L('L', 'r3', ['1', ''], { fromPt: [470, 218] }), L('r3', 'U', ['', '1'], { via: [[210, 300]], toPt: [210, 560] }),
+  L('L', 'r3', ['N', ''], { fromPt: [470, 218] }), L('r3', 'U', ['', '1'], { via: [[210, 300]], toPt: [210, 560] }),
   L('L', 'r4', ['1', ''], { fromPt: [470, 100], via: [[470, 60]] }), L('r4', 'E', ['', 'N'], { via: [[1270, 60]], toPt: [1270, 560] }),
   L('C', 'r5', ['1', ''], { fromPt: [1380, 180] }), L('r5', 'E', ['', 'N'], { toPt: [1380, 560] }),
   L('U', 'r6', ['1', ''], { fromPt: [240, 585], via: [[652, 585]] }), L('r6', 'A', ['', 'N'], { toPt: [720, 190] }),
@@ -62,7 +62,8 @@ drawDiagram({
   notes: [
     { x: 690, y: 648, text: '联系属性：level、issued_at、expires_at、status', size: 12 },
     { x: 1060, y: 400, text: '联系属性：min_level', size: 12 },
-    { x: 900, y: 1330, text: '说明：通知、状态日志、系统参数、状态流转规则等辅助表依附于上述实体，图中省略', size: 12.5, anchor: 'start' },
+    { x: 900, y: 1295, text: '双框表示弱实体，虚线下划线表示部分码，双菱形表示标识联系', size: 12, anchor: 'start' },
+    { x: 900, y: 1330, text: '通知、状态日志、系统参数及操作人审计联系见逻辑模型与数据字典', size: 12, anchor: 'start' },
   ],
 });
 </script></body></html>

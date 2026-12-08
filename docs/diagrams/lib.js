@@ -56,6 +56,7 @@
         return;
       case 'diamond':
         el('polygon', { points: `${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`, fill: n.fill || '#fff7ed', stroke: n.stroke || '#f59e0b', 'stroke-width': 1.4 }, g);
+        if (n.identifying) el('polygon', { points: `${cx},${n.y+5} ${n.x+n.w-8},${cy} ${cx},${n.y+n.h-5} ${n.x+8},${cy}`, fill: 'none', stroke: n.stroke || '#f59e0b', 'stroke-width': 1 }, g);
         break;
       case 'ellipse':
         el('ellipse', { cx, cy, rx: n.w / 2, ry: n.h / 2, fill, stroke, 'stroke-width': 1.3 }, g);
@@ -81,8 +82,14 @@
           const pk = a.startsWith('#');
           const s = pk ? a.slice(1) : a;
           const t = text(g, n.x + 10, n.y + head + 15 + i * 19, s, { anchor: 'start', size: 12.5, fill: pk ? C.text : C.sub, bold: pk });
-          if (pk) t.setAttribute('text-decoration', 'underline');
+          if (pk) {
+            if (n.weak) {
+              const len = t.getComputedTextLength() || s.length * 7;
+              el('line', { x1:n.x+10,y1:n.y+head+23+i*19,x2:n.x+10+len,y2:n.y+head+23+i*19,stroke:C.text,'stroke-width':1,'stroke-dasharray':'3 2' }, g);
+            } else t.setAttribute('text-decoration', 'underline');
+          }
         });
+        if (n.weak) el('rect', { x:n.x+4,y:n.y+4,width:n.w-8,height:n.h-8,rx:3,fill:'none',stroke:n.stroke || '#2f5bea','stroke-width':1 }, g);
         return;
       }
       default:

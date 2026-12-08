@@ -1,4 +1,4 @@
-import { Segmented, Space, Table, Tabs } from 'antd';
+import { Grid, Segmented, Space, Table, Tabs } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { get } from '../api';
@@ -12,6 +12,7 @@ import { useAsync } from '../hooks';
 import { fmtDateTime, fmtRange, tz } from '../time';
 
 export default function MyReservations() {
+  const screens = Grid.useBreakpoint();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const [scope, setScope] = useState<'upcoming' | 'history'>('upcoming');
@@ -38,6 +39,17 @@ export default function MyReservations() {
     scope === 'upcoming'
       ? ['', 'offered', 'pending', 'approved', 'in_use']
       : ['', 'completed', 'cancelled', 'no_show', 'rejected', 'revoked', 'expired'];
+  const statusFilter = (
+    <Segmented
+      size="small"
+      value={status}
+      onChange={(v) => {
+        setStatus(v as string);
+        setPage(1);
+      }}
+      options={statusOptions.map((s) => ({ value: s, label: s ? RES_STATUS[s].label : '全部' }))}
+    />
+  );
 
   return (
     <>
@@ -51,22 +63,14 @@ export default function MyReservations() {
             setPage(1);
           }}
           items={[{ key: 'upcoming', label: '进行中与待开始' }, { key: 'history', label: '历史记录' }]}
-          tabBarExtraContent={
-            <Segmented
-              size="small"
-              value={status}
-              onChange={(v) => {
-                setStatus(v as string);
-                setPage(1);
-              }}
-              options={statusOptions.map((s) => ({ value: s, label: s ? RES_STATUS[s].label : '全部' }))}
-            />
-          }
+          tabBarExtraContent={screens.md ? statusFilter : undefined}
         />
+        {!screens.md && <div style={{ overflowX: 'auto', marginBottom: 12 }}>{statusFilter}</div>}
         <Table<any>
           rowKey="res_id"
           loading={loading}
           dataSource={data?.items}
+          scroll={{ x: 1060 }}
           onRow={(r) => ({ onClick: () => setOpen(r.res_id), style: { cursor: 'pointer' } })}
           pagination={{ current: page, pageSize: 10, total: data?.total, onChange: setPage, showTotal: (t) => `共 ${t} 条` }}
           columns={[
@@ -79,10 +83,11 @@ export default function MyReservations() {
                 </div>
               ),
             },
-            { title: '时段', render: (_, r: any) => <span style={{ whiteSpace: 'nowrap' }}>{fmtRange(r.start_at, r.end_at)}</span> },
+            { title: '时段', width: 220, render: (_, r: any) => <span style={{ whiteSpace: 'nowrap' }}>{fmtRange(r.start_at, r.end_at)}</span> },
             { title: '用途', dataIndex: 'purpose', ellipsis: true, width: 220 },
             {
               title: '状态',
+              width: 140,
               render: (_, r: any) => (
                 <Space direction="vertical" size={2}>
                   <StatusTag map={RES_STATUS} value={r.status} />
@@ -95,7 +100,7 @@ export default function MyReservations() {
                 </Space>
               ),
             },
-            { title: '提交时间', dataIndex: 'created_at', render: fmtDateTime, responsive: ['xl'] },
+            { title: '提交时间', dataIndex: 'created_at', width: 180, render: fmtDateTime, responsive: ['xl'] },
             { title: '操作', width: 200, render: (_, r: any) => <ResActionButtons r={r} actions={actions} /> },
           ]}
         />

@@ -4,7 +4,7 @@
 #   api-tests.txt       接口测试（每个用例一行）
 #   concurrency.txt     并发一致性测试
 # 加 --perf 时另外重建 labreserve_perf 并运行索引对比与接口压测（约 5 分钟）
-set -uo pipefail
+set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=docs/test-results
 mkdir -p "$OUT"

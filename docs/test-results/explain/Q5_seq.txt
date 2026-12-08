@@ -2,18 +2,18 @@
 -- SELECT EXISTS (SELECT 1 FROM reservation WHERE device_id = $1 AND period && tstzrange(now() + interval '3 days', now() + interval '3 days 2 hours') AND status IN ('pending', 'offered', 'approved', 'in_use'))
 -- 参数：[2]
 
-Result  (cost=29646.95..29646.96 rows=1 width=1) (actual time=50.257..56.722 rows=1 loops=1)
-  Buffers: shared hit=15637
+Result  (cost=29569.92..29569.93 rows=1 width=1) (actual time=86.414..99.290 rows=1 loops=1)
+  Buffers: shared hit=15490 read=108
   InitPlan 1 (returns $1)
-    ->  Gather  (cost=1000.00..29646.95 rows=1 width=0) (actual time=50.255..56.719 rows=1 loops=1)
+    ->  Gather  (cost=1000.00..29569.92 rows=1 width=0) (actual time=86.412..99.286 rows=1 loops=1)
           Workers Planned: 2
           Workers Launched: 2
-          Buffers: shared hit=15637
-          ->  Parallel Seq Scan on reservation  (cost=0.00..28646.85 rows=1 width=0) (actual time=47.003..47.270 rows=0 loops=3)
+          Buffers: shared hit=15490 read=108
+          ->  Parallel Seq Scan on reservation  (cost=0.00..28569.83 rows=1 width=0) (actual time=44.010..44.010 rows=0 loops=3)
                 Filter: ((device_id = 2) AND (status = ANY ('{pending,offered,approved,in_use}'::res_status[])) AND (period && tstzrange((now() + '3 days'::interval), (now() + '3 days 02:00:00'::interval))))
-                Rows Removed by Filter: 322704
-                Buffers: shared hit=15637
+                Rows Removed by Filter: 321746
+                Buffers: shared hit=15490 read=108
 Planning:
-  Buffers: shared hit=2
-Planning Time: 0.183 ms
-Execution Time: 56.740 ms
+  Buffers: shared hit=3
+Planning Time: 0.424 ms
+Execution Time: 99.334 ms

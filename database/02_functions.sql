@@ -64,6 +64,18 @@ END $$;
 CREATE OR REPLACE FUNCTION fn_lock_device(p_device int) RETURNS void
 LANGUAGE sql AS $$ SELECT pg_advisory_xact_lock(2, p_device) $$;
 
+-- 普通预约共享进入，涉及递补、资格或设备规则变更的事务排他进入。
+-- 始终先取得协调锁，再取用户锁、设备锁和业务行锁，避免跨用户递补形成反向等待。
+CREATE OR REPLACE FUNCTION fn_lock_schedule(p_exclusive boolean DEFAULT false) RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF p_exclusive THEN
+        PERFORM pg_advisory_xact_lock(4, 0);
+    ELSE
+        PERFORM pg_advisory_xact_lock_shared(4, 0);
+    END IF;
+END $$;
+
 -- 操作人能否管理某台设备：系统管理员，或该设备所在实验室的负责人
 CREATE OR REPLACE FUNCTION fn_can_manage_device(p_actor int, p_device int) RETURNS boolean
 LANGUAGE sql STABLE AS $$
@@ -192,11 +204,13 @@ CREATE OR REPLACE FUNCTION fn_check_eligible(p_user int, p_device int, p tstzran
 RETURNS void LANGUAGE plpgsql STABLE AS $$
 DECLARE v_missing text;
 BEGIN
+    PERFORM fn_require_user(p_user);
     IF fn_is_suspended(p_user, p_now) THEN
         PERFORM fn_fail('LR403', '你的预约资格处于暂停期，暂停结束前不能预约');
     END IF;
-    -- 资质要在整个使用时段内有效，所以按结束时刻判断
-    v_missing := fn_missing_certs_text(p_user, p_device, upper(p) - interval '1 second');
+    -- 左闭右开的使用时段，证书须覆盖开始及结束前的最后一个微秒。
+    v_missing := COALESCE(fn_missing_certs_text(p_user, p_device, lower(p)),
+                         fn_missing_certs_text(p_user, p_device, upper(p) - interval '1 microsecond'));
     IF v_missing IS NOT NULL THEN
         PERFORM fn_fail('LR403', '缺少操作资质：' || v_missing);
     END IF;
@@ -215,6 +229,7 @@ DECLARE
     v_count  int := 0;
     v_reason text;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     -- 同一设备的顺延串行执行，避免两个释放事务同时把同一条候补转成预约（调用方通常已持有该锁，可重入）
     PERFORM fn_lock_device(p_device);
     SELECT * INTO v_dev FROM device WHERE device_id = p_device;
@@ -236,17 +251,23 @@ BEGIN
               AND status IN ('pending', 'offered', 'approved', 'in_use'));
 
         v_reason := NULL;
-        IF EXISTS (SELECT 1 FROM device_downtime WHERE device_id = p_device AND period && w.period) THEN
-            v_reason := '该时段设备安排了停机维护';
-        ELSIF fn_is_suspended(w.user_id, v_now) THEN
-            v_reason := '预约资格处于暂停期';
-        ELSIF fn_missing_certs_text(w.user_id, p_device, upper(w.period) - interval '1 second') IS NOT NULL THEN
-            v_reason := '操作资质已不满足要求';
-        END IF;
+        BEGIN
+            PERFORM fn_check_slot(v_dev, lower(w.period), upper(w.period), v_now);
+            PERFORM fn_check_eligible(w.user_id, p_device, w.period, v_now);
+        EXCEPTION WHEN SQLSTATE 'LR400' OR SQLSTATE 'LR401' OR SQLSTATE 'LR403' OR SQLSTATE 'LR409' THEN
+            v_reason := SQLERRM;
+        END;
         IF v_reason IS NOT NULL THEN
             UPDATE waitlist_entry SET status = 'expired', closed_at = v_now WHERE wait_id = w.wait_id;
             PERFORM fn_notify(w.user_id, 'waitlist', '候补已失效',
                 format('%s %s 的候补未能顺延：%s。', v_dev.name, fn_fmt_range(w.period), v_reason));
+            CONTINUE;
+        END IF;
+
+        -- 递补和普通下单共用配额；满额者保留排队，释放配额后的定时任务会重试。
+        IF (SELECT count(*) FROM reservation
+            WHERE user_id = w.user_id AND status IN ('pending', 'offered', 'approved')
+              AND upper(period) > v_now) >= fn_param_int('max_active_reservations') THEN
             CONTINUE;
         END IF;
 
@@ -286,11 +307,12 @@ DECLARE
     v_id     bigint;
     v_mgr    int;
 BEGIN
+    PERFORM fn_lock_schedule();
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     -- 同一用户的下单串行化，保证"同时生效的预约数上限"在并发下也成立
     PERFORM pg_advisory_xact_lock(1, p_actor);
-
+    PERFORM fn_lock_device(p_device);
     SELECT * INTO v_dev FROM device WHERE device_id = p_device;
     IF NOT FOUND THEN
         PERFORM fn_fail('LR404', '设备不存在');
@@ -309,7 +331,6 @@ BEGIN
     END IF;
 
     v_status := CASE WHEN v_dev.needs_approval THEN 'pending' ELSE 'approved' END;
-    PERFORM fn_lock_device(p_device);
     BEGIN
         INSERT INTO reservation (device_id, user_id, period, purpose, status, created_at, updated_at)
         VALUES (p_device, p_actor, v_period, btrim(p_purpose), v_status, v_now, v_now)
@@ -336,6 +357,7 @@ DECLARE
     v_owner boolean;
     v_dev   device;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     PERFORM fn_lock_device((SELECT device_id FROM reservation WHERE res_id = p_res));
@@ -398,6 +420,7 @@ DECLARE
     v_now timestamptz := fn_now();
     r     reservation;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     PERFORM fn_lock_device((SELECT device_id FROM reservation WHERE res_id = p_res));
@@ -442,8 +465,11 @@ DECLARE
     r        reservation;
     v_status res_status;
 BEGIN
+    PERFORM fn_lock_schedule();
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
+    PERFORM pg_advisory_xact_lock(1, p_actor);
+    PERFORM fn_lock_device((SELECT device_id FROM reservation WHERE res_id = p_res));
     SELECT * INTO r FROM reservation WHERE res_id = p_res FOR UPDATE;
     IF NOT FOUND OR r.user_id <> p_actor THEN
         PERFORM fn_fail('LR404', '预约不存在');
@@ -456,10 +482,21 @@ BEGIN
     END IF;
     PERFORM fn_check_eligible(p_actor, r.device_id, r.period, v_now);
 
+    IF (SELECT count(*) FROM reservation
+        WHERE user_id = p_actor AND status IN ('pending', 'offered', 'approved')
+          AND upper(period) > v_now) > fn_param_int('max_active_reservations') THEN
+        PERFORM fn_fail('LR409', '当前生效预约超过配额，请先取消多余预约');
+    END IF;
+
     SELECT CASE WHEN needs_approval THEN 'pending'::res_status ELSE 'approved'::res_status END
     INTO v_status FROM device WHERE device_id = r.device_id;
     UPDATE reservation SET status = v_status WHERE res_id = p_res;
     UPDATE waitlist_entry SET status = 'accepted', closed_at = v_now WHERE wait_id = r.wait_id;
+    IF v_status = 'pending' THEN
+        PERFORM fn_notify((SELECT l.manager_id FROM device d JOIN lab l ON l.lab_id=d.lab_id WHERE d.device_id=r.device_id),
+            'review', '有新的候补预约待审批',
+            format('%s 确认了 %s 的候补名额，请及时审批。', (SELECT name FROM app_user WHERE user_id=p_actor), fn_fmt_range(r.period)), p_res);
+    END IF;
     RETURN v_status;
 END $$;
 
@@ -470,8 +507,11 @@ DECLARE
     v_now timestamptz := fn_now();
     r     reservation;
 BEGIN
+    PERFORM fn_lock_schedule();
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
+    PERFORM pg_advisory_xact_lock(1, p_actor);
+    PERFORM fn_lock_device((SELECT device_id FROM reservation WHERE res_id = p_res));
     SELECT * INTO r FROM reservation WHERE res_id = p_res FOR UPDATE;
     IF NOT FOUND OR r.user_id <> p_actor THEN
         PERFORM fn_fail('LR404', '预约不存在');
@@ -488,6 +528,11 @@ BEGIN
     IF (SELECT status FROM device WHERE device_id = r.device_id) <> 'available' THEN
         PERFORM fn_fail('LR409', '设备当前不可用，请联系管理员');
     END IF;
+    PERFORM fn_check_eligible(p_actor, r.device_id, r.period, v_now);
+    IF EXISTS (SELECT 1 FROM reservation
+               WHERE device_id = r.device_id AND status = 'in_use' AND res_id <> p_res) THEN
+        PERFORM fn_fail('LR409', '设备仍有使用者，请等待上一位签退后再签到');
+    END IF;
     UPDATE reservation SET status = 'in_use', check_in_at = v_now WHERE res_id = p_res;
 END $$;
 
@@ -499,6 +544,7 @@ DECLARE
     r      reservation;
     v_over int;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     PERFORM fn_lock_device((SELECT device_id FROM reservation WHERE res_id = p_res));
@@ -539,9 +585,11 @@ DECLARE
     v_period tstzrange;
     v_id     bigint;
 BEGIN
+    PERFORM fn_lock_schedule();
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     PERFORM pg_advisory_xact_lock(1, p_actor);
+    PERFORM fn_lock_device(p_device);
     SELECT * INTO v_dev FROM device WHERE device_id = p_device;
     IF NOT FOUND THEN
         PERFORM fn_fail('LR404', '设备不存在');
@@ -581,6 +629,7 @@ CREATE OR REPLACE FUNCTION sp_cancel_waitlist(p_actor int, p_wait bigint) RETURN
 LANGUAGE plpgsql AS $$
 DECLARE w waitlist_entry;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     SELECT * INTO w FROM waitlist_entry WHERE wait_id = p_wait FOR UPDATE;
     IF NOT FOUND OR w.user_id <> p_actor THEN
@@ -620,6 +669,7 @@ DECLARE
     n_cert     int := 0;
     rc         record;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_set_actor(NULL);
 
     -- 1. 爽约：已确认但过了签到宽限仍未签到
@@ -654,6 +704,9 @@ BEGIN
         PERFORM fn_notify(r.user_id, 'review', '预约已失效',
             format('%s %s 的预约在开始前未获审批，已自动失效。',
                    (SELECT name FROM device WHERE device_id = r.device_id), fn_fmt_range(r.period)), r.res_id);
+        IF upper(r.period) > v_now THEN
+            PERFORM fn_promote_waitlist(r.device_id, tstzrange(v_now, upper(r.period), '[)'));
+        END IF;
         n_pending := n_pending + 1;
     END LOOP;
 
@@ -687,6 +740,13 @@ BEGIN
     UPDATE waitlist_entry SET status = 'expired', closed_at = v_now
     WHERE status = 'waiting' AND lower(period) <= v_now;
     GET DIAGNOSTICS n_wait = ROW_COUNT;
+
+    -- 配额曾满额的候补保留排队；其他设备释放配额后，下一次任务重新尝试。
+    FOR rc IN SELECT DISTINCT device_id FROM waitlist_entry
+              WHERE status = 'waiting' AND lower(period) > v_now ORDER BY device_id
+    LOOP
+        PERFORM fn_promote_waitlist(rc.device_id, tstzrange(v_now, NULL, '[)'));
+    END LOOP;
 
     -- 6. 开始前提醒（每个预约只提醒一次）
     FOR r IN UPDATE reservation SET reminded_at = v_now
@@ -731,6 +791,7 @@ DECLARE
     v_old     device_status;
     v_revoked int;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     PERFORM fn_lock_device(p_device);
@@ -766,6 +827,7 @@ DECLARE
     r        reservation;
     v_count  int := 0;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     IF NOT fn_can_manage_device(p_actor, p_device) THEN
@@ -815,6 +877,7 @@ CREATE OR REPLACE FUNCTION sp_remove_downtime(p_actor int, p_downtime int) RETUR
 LANGUAGE plpgsql AS $$
 DECLARE d device_downtime;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     SELECT * INTO d FROM device_downtime WHERE downtime_id = p_downtime FOR UPDATE;
     IF NOT FOUND THEN
@@ -827,6 +890,67 @@ BEGIN
         PERFORM fn_fail('LR409', '已结束的停机记录不能删除');
     END IF;
     DELETE FROM device_downtime WHERE downtime_id = p_downtime;
+END $$;
+
+-- 设备规则立即生效；检查尚未开始的预约和候补，撤销已不符合新规则的记录。
+CREATE OR REPLACE FUNCTION sp_revalidate_device(p_actor int, p_device int) RETURNS int
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_dev device;
+    v_now timestamptz := fn_now();
+    r reservation;
+    w waitlist_entry;
+    v_reason text;
+    v_count int := 0;
+BEGIN
+    PERFORM fn_lock_schedule(true);
+    PERFORM fn_require_user(p_actor);
+    PERFORM fn_set_actor(p_actor);
+    PERFORM fn_lock_device(p_device);
+    SELECT * INTO v_dev FROM device WHERE device_id = p_device;
+    IF NOT FOUND THEN
+        PERFORM fn_fail('LR404', '设备不存在');
+    END IF;
+    IF NOT fn_can_manage_device(p_actor, p_device) THEN
+        PERFORM fn_fail('LR403', '只能管理自己负责的实验室的设备');
+    END IF;
+    FOR r IN SELECT * FROM reservation
+             WHERE device_id = p_device AND lower(period) > v_now
+               AND status IN ('pending', 'offered', 'approved') ORDER BY res_id FOR UPDATE
+    LOOP
+        v_reason := NULL;
+        BEGIN
+            PERFORM fn_check_slot(v_dev, lower(r.period), upper(r.period), v_now);
+            PERFORM fn_check_eligible(r.user_id, p_device, r.period, v_now);
+        EXCEPTION WHEN SQLSTATE 'LR400' OR SQLSTATE 'LR401' OR SQLSTATE 'LR403' OR SQLSTATE 'LR409' THEN
+            v_reason := SQLERRM;
+        END;
+        IF v_reason IS NOT NULL THEN
+            UPDATE reservation SET status = 'revoked', cancel_reason = left('设备规则变更：' || v_reason, 200)
+            WHERE res_id = r.res_id;
+            PERFORM fn_notify(r.user_id, 'revoked', '预约因设备规则变更被撤销',
+                left(format('%s %s 的预约已撤销，不计违规。%s', v_dev.name, fn_fmt_range(r.period), v_reason), 400), r.res_id);
+            v_count := v_count + 1;
+        END IF;
+    END LOOP;
+    FOR w IN SELECT * FROM waitlist_entry
+             WHERE device_id = p_device AND status = 'waiting' AND lower(period) > v_now
+             ORDER BY wait_id FOR UPDATE
+    LOOP
+        v_reason := NULL;
+        BEGIN
+            PERFORM fn_check_slot(v_dev, lower(w.period), upper(w.period), v_now);
+            PERFORM fn_check_eligible(w.user_id, p_device, w.period, v_now);
+        EXCEPTION WHEN SQLSTATE 'LR400' OR SQLSTATE 'LR401' OR SQLSTATE 'LR403' OR SQLSTATE 'LR409' THEN
+            v_reason := SQLERRM;
+        END;
+        IF v_reason IS NOT NULL THEN
+            UPDATE waitlist_entry SET status = 'expired', closed_at = v_now WHERE wait_id = w.wait_id;
+            PERFORM fn_notify(w.user_id, 'waitlist', '候补因设备规则变更已失效', left(v_reason, 400));
+        END IF;
+    END LOOP;
+    PERFORM fn_promote_waitlist(p_device, tstzrange(v_now, NULL, '[)'));
+    RETURN v_count;
 END $$;
 
 -- 设备某天的空闲时段：开放时间 减去 占用预约 减去 停机时段 减去 已经过去的时间（用多区间运算）
@@ -867,6 +991,7 @@ DECLARE
     v_hist int;
     v_id   int;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     SELECT * INTO v_type FROM cert_type WHERE cert_type_id = p_cert_type;
     IF NOT FOUND THEN
@@ -904,6 +1029,7 @@ CREATE OR REPLACE FUNCTION sp_withdraw_cert_app(p_actor int, p_app int) RETURNS 
 LANGUAGE plpgsql AS $$
 DECLARE a cert_application;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     SELECT * INTO a FROM cert_application WHERE app_id = p_app FOR UPDATE;
     IF NOT FOUND OR a.user_id <> p_actor THEN
         PERFORM fn_fail('LR404', '申请不存在');
@@ -922,7 +1048,9 @@ DECLARE
     u      app_user;
     a      cert_application;
     v_type cert_type;
+    v_hist int;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     u := fn_require_user(p_actor);
     IF u.role NOT IN ('lab_admin', 'sys_admin') THEN
         PERFORM fn_fail('LR403', '只有管理员可以审核资质');
@@ -951,6 +1079,12 @@ BEGIN
     WHERE app_id = p_app;
 
     IF p_approve THEN
+        PERFORM fn_require_user(a.user_id);
+        SELECT COALESCE(max(level), 0) INTO v_hist FROM user_cert
+        WHERE user_id = a.user_id AND cert_type_id = a.cert_type_id AND status = 'valid';
+        IF a.target_level > v_hist + 1 THEN
+            PERFORM fn_fail('LR409', '当前操作资质已变更，请按现有等级重新申请');
+        END IF;
         INSERT INTO user_cert (user_id, cert_type_id, level, issued_at, expires_at, status)
         VALUES (a.user_id, a.cert_type_id, a.target_level, v_now,
                 v_now + make_interval(months => v_type.validity_months), 'valid')
@@ -974,6 +1108,7 @@ DECLARE
     r       reservation;
     v_count int := 0;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     u := fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     IF u.role NOT IN ('lab_admin', 'sys_admin') THEN
@@ -987,6 +1122,15 @@ BEGIN
     IF NOT FOUND THEN
         PERFORM fn_fail('LR404', '该用户没有有效的此类操作证');
     END IF;
+
+    UPDATE cert_application
+    SET status = 'withdrawn', review_comment = '原操作证已吊销，请从初级重新申请'
+    WHERE user_id = p_user AND cert_type_id = p_cert_type AND status = 'pending';
+
+    UPDATE waitlist_entry w SET status = 'cancelled', closed_at = v_now
+    WHERE w.user_id = p_user AND w.status = 'waiting'
+      AND EXISTS (SELECT 1 FROM device_requirement dr
+                  WHERE dr.device_id = w.device_id AND dr.cert_type_id = p_cert_type);
 
     FOR r IN SELECT * FROM reservation
              WHERE user_id = p_user AND status IN ('pending', 'offered', 'approved')
@@ -1019,6 +1163,7 @@ DECLARE
     v_type violation_type;
     v_id   bigint;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     u := fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     SELECT * INTO v_type FROM violation_type WHERE code = p_type;
@@ -1060,6 +1205,7 @@ CREATE OR REPLACE FUNCTION sp_appeal_violation(p_actor int, p_vio bigint, p_reas
 LANGUAGE plpgsql AS $$
 DECLARE v violation;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     PERFORM fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     SELECT * INTO v FROM violation WHERE vio_id = p_vio FOR UPDATE;
@@ -1085,6 +1231,7 @@ DECLARE
     u app_user;
     v violation;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     u := fn_require_user(p_actor);
     PERFORM fn_set_actor(p_actor);
     SELECT * INTO v FROM violation WHERE vio_id = p_vio FOR UPDATE;
@@ -1119,6 +1266,7 @@ DECLARE
     v_points int;
     v_susp   user_suspension;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     -- 同一用户的暂停判断串行化，避免两条违规同时写入时都以为"尚未暂停"
     PERFORM pg_advisory_xact_lock(3, p_user);
     SELECT COALESCE(sum(points), 0) INTO v_points FROM violation
@@ -1149,6 +1297,7 @@ DECLARE
     u app_user;
     s user_suspension;
 BEGIN
+    PERFORM fn_lock_schedule(true);
     u := fn_require_user(p_actor);
     IF u.role <> 'sys_admin' THEN
         PERFORM fn_fail('LR403', '只有系统管理员可以解除暂停');

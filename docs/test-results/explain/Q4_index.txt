@@ -2,11 +2,11 @@
 -- SELECT res_id FROM reservation WHERE status = 'approved' AND lower(period) + interval '15 minutes' < now()
 -- 参数：[]
 
-Index Scan using idx_res_approved_start on reservation  (cost=0.29..776.49 rows=5723 width=8) (actual time=3.719..3.719 rows=0 loops=1)
+Index Scan using idx_res_approved_start on reservation  (cost=0.29..655.66 rows=4805 width=8) (actual time=2.535..2.535 rows=0 loops=1)
   Filter: ((lower(period) + '00:15:00'::interval) < now())
-  Rows Removed by Filter: 17639
-  Buffers: shared hit=289
+  Rows Removed by Filter: 14620
+  Buffers: shared hit=241
 Planning:
-  Buffers: shared hit=2
-Planning Time: 0.064 ms
-Execution Time: 3.727 ms
+  Buffers: shared hit=3
+Planning Time: 0.100 ms
+Execution Time: 2.540 ms

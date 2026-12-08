@@ -2,30 +2,30 @@
 -- SELECT device_id, sum(extract(epoch FROM check_out_at - check_in_at) / 60)::int AS used_min, count(*) AS n FROM reservation WHERE status = 'completed' AND lower(period) >= now() - interval '30 days' AND lower(period) < now() GROUP BY device_id
 -- 参数：[]
 
-Finalize GroupAggregate  (cost=28849.00..28906.96 rows=216 width=16) (actual time=127.861..135.631 rows=216 loops=1)
+Finalize GroupAggregate  (cost=28778.33..28836.30 rows=216 width=16) (actual time=180.433..194.101 rows=216 loops=1)
   Group Key: device_id
-  Buffers: shared hit=15605
-  ->  Gather Merge  (cost=28849.00..28899.40 rows=432 width=44) (actual time=127.848..135.283 rows=648 loops=1)
+  Buffers: shared hit=15566
+  ->  Gather Merge  (cost=28778.33..28828.74 rows=432 width=44) (actual time=180.409..193.407 rows=648 loops=1)
         Workers Planned: 2
         Workers Launched: 2
-        Buffers: shared hit=15605
-        ->  Sort  (cost=27848.98..27849.52 rows=216 width=44) (actual time=123.902..123.913 rows=216 loops=3)
+        Buffers: shared hit=15566
+        ->  Sort  (cost=27778.31..27778.85 rows=216 width=44) (actual time=133.074..133.092 rows=216 loops=3)
               Sort Key: device_id
               Sort Method: quicksort  Memory: 46kB
-              Buffers: shared hit=15605
+              Buffers: shared hit=15566
               Worker 0:  Sort Method: quicksort  Memory: 46kB
               Worker 1:  Sort Method: quicksort  Memory: 46kB
-              ->  Partial HashAggregate  (cost=27837.90..27840.60 rows=216 width=44) (actual time=123.756..123.832 rows=216 loops=3)
+              ->  Partial HashAggregate  (cost=27767.23..27769.93 rows=216 width=44) (actual time=132.874..132.946 rows=216 loops=3)
                     Group Key: device_id
                     Batches: 1  Memory Usage: 160kB
-                    Buffers: shared hit=15589
+                    Buffers: shared hit=15550
                     Worker 0:  Batches: 1  Memory Usage: 160kB
                     Worker 1:  Batches: 1  Memory Usage: 160kB
-                    ->  Parallel Seq Scan on reservation  (cost=0.00..27638.40 rows=13300 width=20) (actual time=111.920..118.036 rows=10872 loops=3)
+                    ->  Parallel Seq Scan on reservation  (cost=0.00..27564.30 rows=13529 width=20) (actual time=119.559..126.141 rows=10800 loops=3)
                           Filter: ((status = 'completed'::res_status) AND (lower(period) < now()) AND (lower(period) >= (now() - '30 days'::interval)))
-                          Rows Removed by Filter: 311832
-                          Buffers: shared hit=15589
+                          Rows Removed by Filter: 310968
+                          Buffers: shared hit=15550
 Planning:
-  Buffers: shared hit=2
-Planning Time: 0.183 ms
-Execution Time: 135.682 ms
+  Buffers: shared hit=3
+Planning Time: 0.458 ms
+Execution Time: 194.313 ms

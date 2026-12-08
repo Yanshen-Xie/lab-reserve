@@ -2,26 +2,18 @@
 -- SELECT device_id, sum(used_min)::int AS used_min, sum(n_total) AS n FROM mv_device_daily_usage WHERE usage_date >= current_date - 30 AND usage_date < current_date GROUP BY device_id
 -- 参数：[]
 
-Finalize GroupAggregate  (cost=4382.11..4411.27 rows=216 width=16) (actual time=13.018..14.969 rows=216 loops=1)
+HashAggregate  (cost=1489.77..1492.47 rows=216 width=16) (actual time=4.587..4.625 rows=216 loops=1)
   Group Key: device_id
-  Buffers: shared hit=1224
-  ->  Gather Merge  (cost=4382.11..4406.95 rows=216 width=20) (actual time=13.012..14.890 rows=432 loops=1)
-        Workers Planned: 1
-        Workers Launched: 1
-        Buffers: shared hit=1224
-        ->  Sort  (cost=3382.10..3382.64 rows=216 width=20) (actual time=10.477..10.495 rows=216 loops=2)
-              Sort Key: device_id
-              Sort Method: quicksort  Memory: 35kB
-              Buffers: shared hit=1224
-              Worker 0:  Sort Method: quicksort  Memory: 35kB
-              ->  Partial HashAggregate  (cost=3371.57..3373.73 rows=216 width=20) (actual time=10.393..10.420 rows=216 loops=2)
-                    Group Key: device_id
-                    Batches: 1  Memory Usage: 64kB
-                    Buffers: shared hit=1216
-                    Worker 0:  Batches: 1  Memory Usage: 64kB
-                    ->  Parallel Seq Scan on mv_device_daily_usage  (cost=0.00..3342.96 rows=3814 width=12) (actual time=4.891..9.729 rows=3240 loops=2)
-                          Filter: ((usage_date < CURRENT_DATE) AND (usage_date >= (CURRENT_DATE - 30)))
-                          Rows Removed by Filter: 77112
-                          Buffers: shared hit=1216
-Planning Time: 0.123 ms
-Execution Time: 15.009 ms
+  Batches: 1  Memory Usage: 64kB
+  Buffers: shared hit=816
+  ->  Bitmap Heap Scan on mv_device_daily_usage  (cost=87.83..1443.29 rows=6198 width=12) (actual time=0.573..2.766 rows=6480 loops=1)
+        Recheck Cond: ((usage_date >= (CURRENT_DATE - 30)) AND (usage_date < CURRENT_DATE))
+        Heap Blocks: exact=809
+        Buffers: shared hit=816
+        ->  Bitmap Index Scan on idx_mv_usage_date  (cost=0.00..86.28 rows=6198 width=0) (actual time=0.446..0.446 rows=6480 loops=1)
+              Index Cond: ((usage_date >= (CURRENT_DATE - 30)) AND (usage_date < CURRENT_DATE))
+              Buffers: shared hit=7
+Planning:
+  Buffers: shared hit=3
+Planning Time: 0.213 ms
+Execution Time: 4.700 ms

@@ -27,7 +27,8 @@ BEGIN
         END IF;
     END IF;
     -- 预约的设备、预约人和时段一经创建不可修改，要改只能取消重约
-    IF NEW.device_id <> OLD.device_id OR NEW.user_id <> OLD.user_id OR NEW.period <> OLD.period THEN
+    IF NEW.device_id <> OLD.device_id OR NEW.user_id <> OLD.user_id OR NEW.period <> OLD.period
+       OR NEW.wait_id IS DISTINCT FROM OLD.wait_id THEN
         RAISE EXCEPTION USING ERRCODE = 'LR409', MESSAGE = '预约的设备、预约人和时段不能修改';
     END IF;
     NEW.updated_at := fn_now();
@@ -49,6 +50,17 @@ BEGIN
         INSERT INTO reservation_log (res_id, from_status, to_status, changed_by, changed_at, note)
         VALUES (NEW.res_id, NULL, NEW.status, fn_actor(), fn_now(), v_note);
     ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+        -- 每个结束或接受候补名额的入口均同步队列，包含吊销、暂停和规则变更。
+        IF OLD.status = 'offered' AND NEW.wait_id IS NOT NULL THEN
+            UPDATE waitlist_entry
+            SET status = CASE
+                    WHEN NEW.status IN ('pending', 'approved', 'in_use', 'completed') THEN 'accepted'::wait_status
+                    WHEN NEW.status = 'expired' THEN 'expired'::wait_status
+                    WHEN NEW.status = 'cancelled' AND fn_actor() = NEW.user_id THEN 'declined'::wait_status
+                    ELSE 'cancelled'::wait_status END,
+                closed_at = fn_now()
+            WHERE wait_id = NEW.wait_id;
+        END IF;
         SELECT description INTO v_note FROM res_status_transition
         WHERE from_status = OLD.status AND to_status = NEW.status;
         IF NEW.status IN ('cancelled', 'revoked', 'expired') AND NEW.cancel_reason IS NOT NULL THEN

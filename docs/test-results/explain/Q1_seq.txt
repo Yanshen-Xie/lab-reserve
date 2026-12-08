@@ -2,15 +2,15 @@
 -- SELECT res_id, lower(period), upper(period), status FROM reservation WHERE device_id = $1 AND period && tstzrange(date_trunc('week', now()), date_trunc('week', now()) + interval '7 days') AND status IN ('pending', 'offered', 'approved', 'in_use', 'completed')
 -- 参数：[2]
 
-Gather  (cost=1000.00..31163.30 rows=37 width=28) (actual time=51.094..58.744 rows=36 loops=1)
+Gather  (cost=1000.00..31081.28 rows=31 width=28) (actual time=93.957..106.236 rows=39 loops=1)
   Workers Planned: 2
   Workers Launched: 2
-  Buffers: shared hit=15595
-  ->  Parallel Seq Scan on reservation  (cost=0.00..30159.60 rows=15 width=28) (actual time=47.708..49.029 rows=12 loops=3)
+  Buffers: shared hit=14168 read=1388
+  ->  Parallel Seq Scan on reservation  (cost=0.00..30078.18 rows=13 width=28) (actual time=42.814..43.914 rows=13 loops=3)
         Filter: ((device_id = 2) AND (status = ANY ('{pending,offered,approved,in_use,completed}'::res_status[])) AND (period && tstzrange(date_trunc('week'::text, now()), (date_trunc('week'::text, now()) + '7 days'::interval))))
-        Rows Removed by Filter: 322692
-        Buffers: shared hit=15595
+        Rows Removed by Filter: 321755
+        Buffers: shared hit=14168 read=1388
 Planning:
-  Buffers: shared hit=2
-Planning Time: 0.173 ms
-Execution Time: 58.767 ms
+  Buffers: shared hit=3
+Planning Time: 0.347 ms
+Execution Time: 106.270 ms

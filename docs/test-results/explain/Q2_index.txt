@@ -2,12 +2,12 @@
 -- SELECT res_id, device_id, lower(period) AS start_at, status FROM reservation WHERE user_id = $1 ORDER BY lower(period) DESC LIMIT 20
 -- 参数：[1262]
 
-Limit  (cost=0.42..80.58 rows=20 width=24) (actual time=0.008..0.020 rows=20 loops=1)
+Limit  (cost=0.42..80.57 rows=20 width=24) (actual time=0.008..0.021 rows=20 loops=1)
   Buffers: shared hit=23
-  ->  Index Scan using idx_res_user_start on reservation  (cost=0.42..1286.84 rows=321 width=24) (actual time=0.008..0.018 rows=20 loops=1)
+  ->  Index Scan using idx_res_user_start on reservation  (cost=0.42..1286.75 rows=321 width=24) (actual time=0.007..0.018 rows=20 loops=1)
         Index Cond: (user_id = 1262)
         Buffers: shared hit=23
 Planning:
-  Buffers: shared hit=2
-Planning Time: 0.044 ms
-Execution Time: 0.028 ms
+  Buffers: shared hit=3
+Planning Time: 0.087 ms
+Execution Time: 0.029 ms

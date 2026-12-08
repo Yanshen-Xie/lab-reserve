@@ -1,5 +1,9 @@
 
- RUN  v2.1.9 /data2/xieyanshen/数据库课设/lab-reserve/server
+> lab-reserve-server@1.0.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v2.1.9 <project>/server
 
  ✓ test/auth_permission.test.ts > 登录与令牌 > 正确的账号密码可以登录，返回令牌和用户信息
  ✓ test/auth_permission.test.ts > 登录与令牌 > 密码错误返回 401，不区分账号是否存在
@@ -12,7 +16,7 @@
  ✓ test/auth_permission.test.ts > 角色越权 > 设备管理员不能访问系统管理接口
  ✓ test/auth_permission.test.ts > 角色越权 > 学生不能审批预约、审核资质、记录违规
  ✓ test/auth_permission.test.ts > 角色越权 > 学生不能改设备状态、不能安排停机、不能新建设备
- ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能审批其他实验室设备的预约
+ ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能审批其他实验室设备的预约 403ms
  ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能修改其他实验室的设备，也不能把设备建到别人的实验室
  ✓ test/auth_permission.test.ts > 查看他人数据 > 不能查看、取消、签到别人的预约
  ✓ test/auth_permission.test.ts > 查看他人数据 > 排期表对普通用户隐藏他人的姓名和用途，对负责人可见
@@ -31,6 +35,16 @@
  ✓ test/flow.test.ts > 设备故障与维护 > 设备报故障后，未开始的预约被撤销并通知，设备列表显示故障
  ✓ test/flow.test.ts > 设备故障与维护 > 管理员新建设备并配置参数、资质要求和开放时间，学生可以按资质筛选到
  ✓ test/flow.test.ts > 统计报表 > 概览与利用率接口返回数据
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态 4091ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约 3867ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补 3804ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约 4036ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条 3870ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 批准升级与吊销并发时，最终证书保持吊销状态 3847ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 管理员通过设备接口提高等级时，旧预约和候补同步结束且不记违规 4194ms
  ✓ test/validation.test.ts > 参数校验 > 路径参数不是正整数时返回 400
  ✓ test/validation.test.ts > 参数校验 > 不存在的对象返回 404
  ✓ test/validation.test.ts > 参数校验 > 预约缺少字段、时间格式错误、用途过长时返回 400 并指出字段
@@ -42,7 +56,7 @@
  ✓ test/validation.test.ts > 特殊字符 > 搜索关键字里的 SQL 片段按普通文本处理
  ✓ test/validation.test.ts > 特殊字符 > 百分号和下划线按字面匹配，不会变成通配符
  ✓ test/validation.test.ts > 特殊字符 > 关键字按名称、型号、资产号模糊匹配
- ✓ test/validation.test.ts > 特殊字符 > 用途里的引号、尖括号原样保存，不影响查询 494ms
+ ✓ test/validation.test.ts > 特殊字符 > 用途里的引号、尖括号原样保存，不影响查询
  ✓ test/admin_extra.test.ts > 应用账号 > 后端以受限的 labres_app 身份连接数据库
  ✓ test/admin_extra.test.ts > 应用账号 > 即使后端代码出错直接写预约表，也会被数据库拒绝
  ✓ test/admin_extra.test.ts > 登录限流 > 同一账号连续失败 5 次后，第 6 次即使密码正确也被拒绝（429），其他账号不受影响
@@ -53,9 +67,10 @@
  ✓ test/admin_extra.test.ts > 基础数据维护 > 实验室负责人必须是设备管理员（数据库触发器拦截）
  ✓ test/admin_extra.test.ts > 基础数据维护 > 已有设备要求 3 级时，不能把电镜证最高等级降到 2
  ✓ test/admin_extra.test.ts > 基础数据维护 > 重复的分类名称由唯一约束拦下（409）
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 4116ms
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 3565ms
 
- Test Files  4 passed (4)
-      Tests  52 passed (52)
-   Start at  21:58:14
-   Duration  77.75s (transform 521ms, setup 0ms, collect 1.98s, tests 74.40s, environment 1ms, prepare 306ms)
-
+ Test Files  6 passed (6)
+      Tests  61 passed (61)
+   Start at  17:57:08
+   Duration  70.76s (transform 415ms, setup 0ms, collect 5.16s, tests 63.08s, environment 2ms, prepare 997ms)

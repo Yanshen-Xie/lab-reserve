@@ -12,7 +12,7 @@
 database/
   00_roles.sql             数据库角色（超级用户执行一次）：创建受限的应用账号 labres_app
   01_schema.sql            建表：枚举、23 张表、主外码、CHECK、排他约束
-  02_functions.sql         工具函数与 21 个业务存储过程（sp_*）
+  02_functions.sql         工具函数与 22 个业务例程（sp_*），含设备规则复核
   03_triggers.sql          13 个触发器：状态机校验、状态日志、自动暂停、撤销预约、跨表完整性
   04_views.sql             6 个视图 + 1 个物化视图
   05_indexes.sql           索引（每条注明对应的查询）
@@ -21,11 +21,12 @@ database/
   08_simulate_history.sql  用真实存储过程模拟最近 6 周的使用历史
   09_security.sql          最小权限授权：业务表只能经存储过程修改（SECURITY DEFINER、列级权限）
   10_comments.sql          表和列的注释（数据字典由此生成）
-  tests/                   数据库层测试（8 个文件，273 项断言）
+  tests/                   数据库层测试（9 个文件，304 项断言）
+  migrations/              保留现有数据的版本升级脚本
   perf/gen_bulk.sql        性能测试用的约 100 万条预约
 server/
   src/                     后端源码（routes/ 下 10 个路由模块，66 个接口）
-  test/                    接口测试（vitest，52 个用例：越权、输入校验、端到端流程、权限与限流）
+  test/                    接口及升级测试（vitest，61 个用例，含跨业务并发和数据保留）
   bench/concurrency.ts     并发一致性测试（6 个实验，含对照组）
   bench/perf.ts            索引与查询优化对比
   bench/http_load.ts       接口压测与经接口的并发抢订
@@ -54,7 +55,7 @@ export PATH=$PWD/env/bin:$PATH
 ```bash
 # 若还没有数据库实例，先初始化一个（端口可自选）
 initdb -D pgdata -U postgres -E UTF8 --locale=C.UTF-8
-pg_ctl -D pgdata -o "-p 55432 -c timezone=Asia/Shanghai" -l pgdata/server.log start
+pg_ctl -D pgdata -o "-p 55432 -c timezone=Asia/Shanghai -c max_connections=160" -l pgdata/server.log start
 
 # 用超级用户建项目账号和库（btree_gist 等扩展是受信任扩展，库的所有者即可创建）
 psql -p 55432 -U postgres -c "CREATE ROLE labres LOGIN PASSWORD 'labres_dev_2026'"
@@ -80,7 +81,20 @@ cp server/.env.example server/.env    # 按实际修改数据库连接、端口�
 scripts/start.sh                       # 安装依赖、构建前后端，并在 .env 指定的端口启动
 ```
 
+`.nvmrc`固定本次验证的Node.js 20.20.2。Windows下使用Git Bash执行`.sh`脚本，PostgreSQL16的程序和数据目录使用ASCII路径；项目源码目录可含中文。仓库的`.gitattributes`会保留脚本的LF换行。
+
 浏览器打开 `http://127.0.0.1:3180`。开发时也可以分别运行 `cd server && npm run dev` 和 `cd web && npm run dev`（前端开发服务器把 /api 转发到 3180 端口）。
+
+### 已有数据库升级
+
+停止应用，使用库所有者的`PGUSER/PGPASSWORD`连接，保留备份后执行迁移。
+
+```bash
+pg_dump -Fc -f labreserve-before-20261208.dump
+psql -X -v ON_ERROR_STOP=1 -f database/migrations/20261208_booking_consistency.sql
+```
+
+迁移保留用户和预约记录，修复旧候补与申请状态，并复核将来的预约。若一台设备已有多条“使用中”记录，迁移会整体回滚并提示先核对实际使用者、完成签退。迁移后重新构建并启动应用。详细规则见[事务与一致性](docs/事务与一致性.md)。
 
 ### 演示账号（密码都是 123456）
 
@@ -105,10 +119,10 @@ scripts/test_all.sh [--perf]
 ```bash
 # 数据库层测试：每个文件在事务中执行后回滚
 PGDATABASE=labreserve_test scripts/init_db.sh --seed
-PGDATABASE=labreserve_test scripts/test_db.sh            # 8 个文件，273 项断言
+PGDATABASE=labreserve_test scripts/test_db.sh            # 9 个文件，304 项断言
 
 # 接口测试：每个测试文件开始时自动重建 labreserve_test
-scripts/test_api.sh                                     # 4 个文件，52 个用例
+scripts/test_api.sh                                     # 6 个文件，61 个用例
 
 # 并发一致性测试（结果写入 docs/test-results/concurrency.txt）
 cd server && PGDATABASE=labreserve_test npx tsx bench/concurrency.ts
@@ -125,11 +139,17 @@ scripts/gen_dict.sh
 
 测试使用的时钟固定在"两周后的周一 08:00（北京时间）"，通过会话变量 `app.fake_now` 实现（见 `fn_now()`），所以结果不受运行日期影响。
 
+并发脚本峰值使用109个控制与业务连接，测试实例需为这些连接及保留连接留出容量，以上启动示例使用160。脚本启动时检查连接数，业务不变量失败时返回非零退出码。新增加的跨业务场景见`database/tests/t09_consistency.sql`、`server/test/consistency.test.ts`；升级及回滚保护见`server/test/migration.test.ts`。
+
+2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的实际结果、升级记录和界面检查见[本次验证](docs/test-results/20261208验证.md)。报告与演示视频仍待制作，当前测试记录作为后续撰写依据。
+
 ## 主要设计
 
 - **冲突检测**：`reservation` 上的排他约束 `EXCLUDE USING gist (device_id WITH =, period WITH &&) WHERE (status IN 占用态)`，在数据库层面保证同一设备的有效预约时段不重叠，并发下单也不会重复占用。
 - **状态流转**：允许的流转写在 `res_status_transition`、`device_status_transition` 两张表中，由触发器检查；每次流转由触发器写入状态日志。
-- **候补顺延**：时段被释放（取消、驳回、爽约、提前签退、名额超时）时，`fn_promote_waitlist` 按排队先后把整段空闲的候补转为"候补待确认"预约，限时确认，逾期由定时任务顺延给下一位。
+- **实际交接**：预约区间可以首尾相接，`in_use`的部分唯一索引另行保证一台设备至多一名实际使用者；前人签退后下一位才能签到，签到时重查当前资质。
+- **候补顺延**：时段被释放（取消、驳回、待审批失效、爽约、提前签退、名额超时）时，按排队先后把整段空闲且满足资质、配额的候补转为待确认预约。满额候补保留排队，定时任务在配额释放后重试；名额结束时触发器同步关闭候补记录。
 - **信用与暂停**：违规表上的触发器重新计算 90 天内的违规分，达到 6 分自动生成暂停记录；暂停记录上的触发器撤销暂停期内的预约。申诉成功使分数回落时自动解除。
 - **最小权限**：后端使用的 labres_app 对业务表只有查询权限，预约、候补、违规、证书、日志只能经存储过程修改；设备状态列用列级权限排除，只能经 sp_set_device_status 修改。
-- **并发控制**：同一用户的下单用咨询锁串行化（保证"同时生效 5 个"的上限）；会释放或占用某台设备时段的操作统一先取设备锁、再改预约行，避免死锁；定时任务用 `FOR UPDATE SKIP LOCKED`，多实例并发执行也不重复处理。
+- **并发控制**：普通预约先共享取得事务协调锁，再取用户锁、设备锁，最后校验并写入；不同用户在不同设备上的预约可并行。递补、资格变更、设备变更和定时批次排他取得协调锁，保护跨用户、跨设备的一致性。定时批次互斥，内部使用行锁及`SKIP LOCKED`；后端重试死锁与序列化失败。
+- **规则更新**：设备的资质要求、开放时间和预约规则立即生效，在修改事务中复核未来预约和候补，撤销不符合规则的记录并通知，设备规则变化不记用户违规。证书吊销会撤回旧待审申请，重新申请从初级开始。

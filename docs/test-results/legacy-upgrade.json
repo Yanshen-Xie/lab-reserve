@@ -1,0 +1,24 @@
+{
+  "时间": "2026-12-08T18:15:34.569463+08:00",
+  "原版提交": "8c728e3ad6010320ba5ef64b948cbf1109454174",
+  "数据库": "labreserve_upgrade_legacy",
+  "升级前": {
+    "users": 28,
+    "reservations": 2,
+    "logs": 4,
+    "indexes": 63,
+    "wait": "offered",
+    "reservation": "revoked",
+    "application": "pending"
+  },
+  "升级后": {
+    "users": 28,
+    "reservations": 2,
+    "logs": 4,
+    "indexes": 65,
+    "wait": "cancelled",
+    "reservation": "revoked",
+    "application": "withdrawn"
+  },
+  "验证": "由原版SQL建库并用原版过程产生旧状态，备份、升级及再次升级全部通过"
+}
