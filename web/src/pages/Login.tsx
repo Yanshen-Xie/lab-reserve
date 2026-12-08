@@ -1,8 +1,9 @@
-import { CalendarOutlined, LineChartOutlined, LockOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { App, Button, Divider, Form, Input } from 'antd';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
+import InstrumentArt from '../components/InstrumentArt';
 
 const DEMO = [
   { account: '24310101', label: '学生', name: '张一鸣 · 材料学院' },
@@ -35,41 +36,26 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <div className="login-art">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/favicon.svg" alt="" width={36} />
-          <span style={{ fontSize: 18, fontWeight: 600, letterSpacing: 1 }}>精仪约</span>
+        <div className="login-brand">
+          <img src="/sysu-emblem.png" alt="中山大学校徽" />
+          <div><b>中山大学</b><span>SUN YAT-SEN UNIVERSITY</span></div>
+          <i /><div><b>精仪约</b><span>精密仪器共享与预约</span></div>
         </div>
-        <div>
-          <h1>让每一台精密仪器<br />都用在需要它的地方</h1>
-          <p>校级大型仪器共享平台：资质分级准入、时段冲突自动拦截、取消后候补自动顺延。</p>
-          <div className="login-feature">
-            <div className="ico"><SafetyCertificateOutlined /></div>
-            <div><b>按操作证等级准入</b><span>电镜、核磁、质谱等设备按证书等级开放，证书过期自动失效</span></div>
-          </div>
-          <div className="login-feature">
-            <div className="ico"><CalendarOutlined /></div>
-            <div><b>周排期拖选预约</b><span>占用时段由数据库排他约束保证不重叠，满了可以排队候补</span></div>
-          </div>
-          <div className="login-feature">
-            <div className="ico"><LineChartOutlined /></div>
-            <div><b>使用统计与信用管理</b><span>签到签退记录实际机时，爽约、超时累计扣分自动暂停预约</span></div>
-          </div>
+        <div className="login-story">
+          <div className="eyebrow">LABORATORY INSTRUMENT RESERVATION</div>
+          <h1>高校实验室<br />精密设备预约系统</h1>
+          <p>仪器开放共享，让实验安排井然有序。</p>
+          <div className="login-instrument"><div className="instrument-annotation">精密表征<span>PRECISION & RESEARCH</span></div><InstrumentArt /><span className="instrument-number">01 / INSTRUMENTS</span></div>
+          <div className="login-process"><span><b>01</b> 资质准入</span><span><b>02</b> 时段预约</span><span><b>03</b> 规范使用</span></div>
         </div>
-        <svg width="100%" height="120" viewBox="0 0 520 120" style={{ opacity: 0.35 }}>
-          {Array.from({ length: 7 }).map((_, c) => (
-            <g key={c}>
-              {Array.from({ length: 4 }).map((__, r) => (
-                <rect key={r} x={c * 74} y={r * 30} width={66} height={24} rx={5}
-                  fill={(c * 3 + r * 5) % 7 < 3 ? '#ffffff' : 'rgba(255,255,255,0.25)'} />
-              ))}
-            </g>
-          ))}
-        </svg>
+        <div className="login-art-footer"><span>开放共享 · 服务科研</span><span>精仪约</span></div>
       </div>
       <div className="login-form-side">
         <div className="login-card">
-          <h2>登录</h2>
-          <div className="muted" style={{ marginBottom: 24 }}>使用学号或工号登录</div>
+          <div className="login-mobile-brand"><img src="/sysu-emblem.png" alt="中山大学校徽" /><span>精仪约</span></div>
+          <span className="eyebrow">欢迎使用精仪约</span>
+          <h2>账号登录</h2>
+          <div className="muted login-form-desc">使用学号或工号，进入你的科研工作台。</div>
           <Form form={form} layout="vertical" size="large" onFinish={submit} requiredMark={false}>
             <Form.Item name="account" label="账号" rules={[{ required: true, message: '请输入学号或工号' }]}>
               <Input prefix={<UserOutlined className="muted" />} placeholder="学号 / 工号" autoComplete="username" />
@@ -78,18 +64,17 @@ export default function Login() {
               <Input.Password prefix={<LockOutlined className="muted" />} placeholder="密码" autoComplete="current-password" />
             </Form.Item>
             <Button type="primary" htmlType="submit" block loading={loading}>
-              登录
+              登录 <ArrowRightOutlined aria-hidden />
             </Button>
           </Form>
-          <Divider plain style={{ fontSize: 12, color: '#9ca3af' }}>演示账号（密码均为 123456）</Divider>
+          <Divider plain>演示身份快速填入</Divider>
           <div className="demo-accounts">
             {DEMO.map((d) => (
-              <div key={d.account} className="demo-account" onClick={() => form.setFieldsValue({ account: d.account, password: '123456' })}>
-                <b>{d.label}</b>
-                <span>{d.name}</span>
-              </div>
+              <button key={d.account} className="demo-account" onClick={() => form.setFieldsValue({ account: d.account, password: '123456' })}><span><b>{d.label}</b><span>{d.name}</span></span><ArrowRightOutlined aria-hidden /></button>
             ))}
           </div>
+          <p className="demo-password">演示账号密码均为 123456</p>
+          <div className="login-course">数据库系统原理 · 课程设计</div>
         </div>
       </div>
     </div>

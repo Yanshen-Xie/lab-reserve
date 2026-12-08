@@ -17,7 +17,7 @@ interface Notice {
 }
 
 const KIND_COLOR: Record<string, string> = {
-  offer: '#7c3aed', remind: '#0891b2', review: '#2f5bea', revoked: '#db2777', violation: '#dc2626', suspension: '#dc2626', cert: '#16a34a', waitlist: '#d97706',
+  offer: '#8a713e', remind: '#427480', review: '#176451', revoked: '#8c685c', violation: '#ba4842', suspension: '#ba4842', cert: '#23745b', waitlist: '#a36b1f',
 };
 
 export default function NotificationBell() {
@@ -50,7 +50,7 @@ export default function NotificationBell() {
   };
 
   const content = (
-    <div style={{ width: 360 }}>
+    <div style={{ width: 'min(360px, calc(100vw - 56px))' }}>
       <div className="notice-head">
         <span>通知</span>
         <Button type="link" size="small" onClick={readAll} disabled={!me?.unread}>
@@ -64,7 +64,7 @@ export default function NotificationBell() {
         style={{ maxHeight: 420, overflow: 'auto' }}
         renderItem={(n) => (
           <List.Item className={`notice-item ${n.is_read ? 'read' : ''}`} onClick={() => clickItem(n)}>
-            <div className="notice-dot" style={{ background: n.is_read ? '#d1d5db' : KIND_COLOR[n.kind] ?? '#2f5bea' }} />
+            <div className="notice-dot" style={{ background: n.is_read ? '#d1d5db' : KIND_COLOR[n.kind] ?? '#176451' }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="notice-title">
                 <span>{n.title}</span>

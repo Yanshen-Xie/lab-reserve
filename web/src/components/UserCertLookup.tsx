@@ -47,7 +47,7 @@ export default function UserCertLookup() {
           dataSource={users}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="输入姓名或学号查询" /> }}
           renderItem={(u) => (
-            <List.Item onClick={() => pick(u)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: 8, background: picked?.user_id === u.user_id ? '#eef2ff' : undefined }}>
+            <List.Item onClick={() => pick(u)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: 8, background: picked?.user_id === u.user_id ? '#eaf1e7' : undefined }}>
               <div>
                 <b>{u.name}</b> <span className="muted mono">{u.account}</span>
                 <div className="muted" style={{ fontSize: 12 }}>{ROLE_LABEL[u.role]} · {u.dept_name}</div>
@@ -62,6 +62,7 @@ export default function UserCertLookup() {
           <>
             <div className="section-title">{picked.name} 的操作证</div>
             <Table
+              scroll={{ x: 'max-content' }}
               rowKey="cert_type_id"
               dataSource={certs}
               pagination={false}

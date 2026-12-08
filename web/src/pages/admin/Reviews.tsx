@@ -149,6 +149,7 @@ export default function Reviews() {
           )}
         </div>
         <Table<any>
+          scroll={{ x: 'max-content' }}
           rowKey="res_id"
           loading={list.loading}
           dataSource={list.data?.items}

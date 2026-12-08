@@ -38,6 +38,7 @@ export default function CertReviews() {
         <Tabs activeKey={tab} onChange={(k) => { setTab(k); setPage(1); }}
           items={[{ key: 'pending', label: '待审核' }, { key: 'all', label: '全部申请' }, { key: 'lookup', label: '持证查询与吊销' }]} />
         {tab === 'lookup' ? <UserCertLookup /> : <Table
+          scroll={{ x: 'max-content' }}
           rowKey="app_id"
           loading={list.loading}
           dataSource={list.data?.items}

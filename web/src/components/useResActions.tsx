@@ -73,7 +73,7 @@ export function useResActions(after: () => void) {
       content: (
         <div>
           <div style={{ marginBottom: 8 }}>{r.device_name}</div>
-          {late && <div style={{ color: '#dc2626', marginBottom: 8 }}>距开始已不足 {freeHours} 小时，取消将记一次“临近取消”违规。</div>}
+          {late && <div style={{ color: '#ba4842', marginBottom: 8 }}>距开始已不足 {freeHours} 小时，取消将记一次“临近取消”违规。</div>}
           <Input.TextArea rows={2} placeholder="取消原因（选填）" maxLength={200} onChange={(e) => (reason = e.target.value)} />
         </div>
       ),

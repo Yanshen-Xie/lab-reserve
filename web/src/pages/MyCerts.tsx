@@ -78,7 +78,7 @@ export default function MyCerts() {
               <div className={`cert-card ${effective ? 'held' : ''}`}>
                 <Space style={{ justifyContent: 'space-between', width: '100%' }}>
                   <Space>
-                    <SafetyCertificateOutlined style={{ color: effective ? '#2f5bea' : '#9ca3af', fontSize: 18 }} />
+                    <SafetyCertificateOutlined style={{ color: effective ? '#176451' : '#9ca3af', fontSize: 18 }} />
                     <b>{t.name}</b>
                   </Space>
                   {effective ? (
@@ -120,6 +120,7 @@ export default function MyCerts() {
       <div className="section-title">申请记录</div>
       <div className="table-card">
         <Table
+          scroll={{ x: 'max-content' }}
           rowKey="app_id"
           loading={loading}
           dataSource={data?.applications}
@@ -128,7 +129,7 @@ export default function MyCerts() {
             { title: '操作证', dataIndex: 'cert_name' },
             { title: '申请等级', dataIndex: 'target_level', render: (v) => `${v} 级` },
             { title: '培训学时', dataIndex: 'training_hours' },
-            { title: '考核成绩', dataIndex: 'exam_score', render: (v) => <span style={{ color: v < pass ? '#dc2626' : undefined }}>{v}</span> },
+            { title: '考核成绩', dataIndex: 'exam_score', render: (v) => <span style={{ color: v < pass ? '#ba4842' : undefined }}>{v}</span> },
             { title: '状态', dataIndex: 'status', render: (v) => <StatusTag map={APP_STATUS} value={v} /> },
             { title: '审核意见', render: (_, a: any) => (a.reviewer_name ? `${a.reviewer_name}：${a.review_comment ?? '—'}` : '—'), ellipsis: true },
             { title: '提交时间', dataIndex: 'created_at', render: fmtDateTime },

@@ -204,27 +204,27 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
     <div className="ws">
       <div className="ws-toolbar">
         <Space>
-          <Button icon={<LeftOutlined />} disabled={!canPrev} onClick={() => setWeekStart(dayAt(weekStart, -7 * 1440).format('YYYY-MM-DD'))} />
+          <Button aria-label="上一周" icon={<LeftOutlined />} disabled={!canPrev} onClick={() => setWeekStart(dayAt(weekStart, -7 * 1440).format('YYYY-MM-DD'))} />
           <Button onClick={() => setWeekStart(now().startOf('isoWeek').format('YYYY-MM-DD'))}>本周</Button>
-          <Button icon={<RightOutlined />} disabled={!canNext} onClick={() => setWeekStart(dayAt(weekStart, 7 * 1440).format('YYYY-MM-DD'))} />
+          <Button aria-label="下一周" icon={<RightOutlined />} disabled={!canNext} onClick={() => setWeekStart(dayAt(weekStart, 7 * 1440).format('YYYY-MM-DD'))} />
           <span style={{ fontWeight: 600, marginLeft: 6 }}>
             {days[0].format('YYYY年M月D日')} – {days[6].format('M月D日')}
           </span>
           {loading && <Spin size="small" />}
         </Space>
         <div className="ws-legend">
-          <span><i style={{ background: '#e0e9ff', borderLeft: '3px solid #2f5bea' }} />我的预约</span>
-          <span><i style={{ background: '#eef0f4', borderLeft: '3px solid #9ca3af' }} />已被占用</span>
-          <span><i style={{ background: '#fff4e0', borderLeft: '3px solid #d97706' }} />待审批</span>
-          <span><i style={{ background: '#fee2e2', borderLeft: '3px solid #dc2626' }} />停机维护</span>
-          <span><i style={{ background: '#f0f2f5' }} />不开放</span>
+          <span><i className="mine" />我的预约</span>
+          <span><i className="other" />已被占用</span>
+          <span><i className="pending" />待审批</span>
+          <span><i className="down" />停机维护</span>
+          <span><i className="closed" />不开放</span>
         </div>
       </div>
       {disabled && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message="设备当前不可预约，排期仅供查看" />}
       {!disabled && !device.qualified && (
         <Alert type="info" showIcon style={{ marginBottom: 12 }} message="你还没有这台设备要求的操作资质，可以查看排期，但无法预约。请先到“操作资质”申请。" />
       )}
-      <div className="ws-grid">
+      <div className="ws-scroll"><div className="ws-grid">
         <div className="ws-head" />
         {days.map((d, i) => (
           <div key={i} className={`ws-head ${i === todayIdx ? 'today' : ''}`}>
@@ -315,6 +315,7 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
             </div>
           );
         })}
+      </div>
       </div>
       <div className="ws-tip">
         在空白处按住鼠标上下拖动选择时段（按 {step} 分钟对齐，单次 {device.min_slot_min}–{device.max_slot_min} 分钟），松开后确认预约；点击别人的预约可以加入候补。

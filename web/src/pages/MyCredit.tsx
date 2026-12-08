@@ -18,7 +18,7 @@ export default function MyCredit() {
   const windowDays = meta?.params.violation_window_days ?? 90;
   const c = data?.credit;
   const pct = c ? Math.min(100, Math.round((c.recent_points / threshold) * 100)) : 0;
-  const pctColor = pct >= 100 ? '#dc2626' : pct >= 50 ? '#d97706' : '#16a34a';
+  const pctColor = pct >= 100 ? '#ba4842' : pct >= 50 ? '#a36b1f' : '#23745b';
 
   const submitAppeal = async () => {
     const { reason } = await form.validateFields();
@@ -46,7 +46,7 @@ export default function MyCredit() {
               <div>
                 {c && <Tag color={CREDIT_STATE[c.credit_state].color} bordered={false} style={{ fontSize: 14, padding: '2px 10px' }}>{CREDIT_STATE[c.credit_state].label}</Tag>}
                 <div className="muted" style={{ marginTop: 10, fontSize: 13 }}>近 {windowDays} 天 {c?.recent_count ?? 0} 条有效违规</div>
-                {c?.suspended_until && <div style={{ marginTop: 6, color: '#dc2626' }}>暂停至 {fmtDateTime(c.suspended_until)}</div>}
+                {c?.suspended_until && <div style={{ marginTop: 6, color: '#ba4842' }}>暂停至 {fmtDateTime(c.suspended_until)}</div>}
               </div>
             </div>
           </Card>
@@ -70,6 +70,7 @@ export default function MyCredit() {
           <div className="section-title">违规记录</div>
           <div className="table-card">
             <Table
+              scroll={{ x: 'max-content' }}
               rowKey="vio_id"
               loading={loading}
               dataSource={data?.items}
@@ -105,7 +106,7 @@ export default function MyCredit() {
                     <div>
                       <div>{tz(s.start_at).format('M月D日')} – {tz(s.end_at).format('M月D日')}</div>
                       <div className="muted" style={{ fontSize: 12 }}>{s.reason}</div>
-                      {s.lifted_at && <div style={{ fontSize: 12, color: '#16a34a' }}>已于 {fmtDateTime(s.lifted_at)} 解除</div>}
+                      {s.lifted_at && <div style={{ fontSize: 12, color: '#23745b' }}>已于 {fmtDateTime(s.lifted_at)} 解除</div>}
                     </div>
                   ),
                 }))}

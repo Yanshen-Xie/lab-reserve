@@ -27,6 +27,7 @@ export default function Suspensions() {
       <PageHeader title="暂停记录" desc="违规分达到暂停线时由数据库触发器自动生成暂停记录；申诉成功使分数回落时自动解除。" />
       <div className="table-card">
         <Table
+          scroll={{ x: 'max-content' }}
           rowKey="susp_id"
           loading={list.loading}
           dataSource={list.data}

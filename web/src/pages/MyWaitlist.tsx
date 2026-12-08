@@ -32,6 +32,7 @@ export default function MyWaitlist() {
       <PageHeader title="我的候补" desc="时段被释放后按排队先后顺延；拿到名额后需在限定时间内确认，逾期名额会顺延给下一位。" />
       <div className="table-card">
         <Table
+          scroll={{ x: 'max-content' }}
           rowKey="wait_id"
           loading={loading}
           dataSource={data}
@@ -45,7 +46,7 @@ export default function MyWaitlist() {
                 <Space>
                   <StatusTag map={WAIT_STATUS} value={w.status} />
                   {w.status === 'waiting' && <span className="muted">排第 {w.position} 位</span>}
-                  {w.status === 'offered' && w.res_status === 'offered' && <span style={{ color: '#7c3aed' }}>{fromNow(w.offer_expires_at)}截止</span>}
+                  {w.status === 'offered' && w.res_status === 'offered' && <span style={{ color: '#8a713e' }}>{fromNow(w.offer_expires_at)}截止</span>}
                 </Space>
               ),
             },

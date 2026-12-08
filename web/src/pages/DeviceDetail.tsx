@@ -1,10 +1,11 @@
-import { ArrowLeftOutlined, CheckCircleFilled, CloseCircleFilled, EnvironmentOutlined, UserOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Descriptions, Empty, Result, Row, Skeleton, Space, Table, Tabs, Tag, Timeline } from 'antd';
+import { ArrowLeftOutlined, CalendarOutlined, CheckCircleFilled, CloseCircleFilled, EnvironmentOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Card, Descriptions, Empty, Result, Skeleton, Space, Table, Tabs, Tag, Timeline } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { get } from '../api';
 import BookingModal, { type BookingTarget } from '../components/BookingModal';
-import DeviceIcon from '../components/DeviceIcon';
+import InstrumentArt from '../components/InstrumentArt';
+import SchedulePicker from '../components/SchedulePicker';
 import ReservationDrawer from '../components/ReservationDrawer';
 import StatusTag from '../components/StatusTag';
 import WeekSchedule from '../components/WeekSchedule';
@@ -20,6 +21,7 @@ export default function DeviceDetail() {
   const [target, setTarget] = useState<BookingTarget | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [openRes, setOpenRes] = useState<number | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   if (error) return <Result status="404" title="设备不存在" extra={<Button onClick={() => nav('/devices')}>返回设备库</Button>} />;
   if (loading && !d) return <Skeleton active paragraph={{ rows: 12 }} />;
@@ -32,23 +34,21 @@ export default function DeviceDetail() {
 
   return (
     <>
-      <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingLeft: 0, marginBottom: 8 }} onClick={() => nav(-1)}>
-        返回
+      <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingLeft: 0, marginBottom: 16 }} onClick={() => nav('/devices')}>
+        返回设备库
       </Button>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={[24, 16]} align="middle">
-          <Col flex="auto">
-            <Space size={16} align="start">
-              <DeviceIcon category={d.category_name} size={56} />
-              <div>
+      <section className="device-detail-hero">
+          <div className="detail-illustration"><span>{d.category_name}</span><InstrumentArt category={d.category_name} /><span className="mono">{d.asset_no}</span></div>
+              <div className="detail-heading">
+                <div className="eyebrow">仪器档案</div>
                 <Space size={10} wrap>
-                  <span style={{ fontSize: 20, fontWeight: 600 }}>{d.name}</span>
+                  <h1>{d.name}</h1>
                   <StatusTag map={DEVICE_STATUS} value={d.status} />
                   {d.needs_approval && <Tag color="orange" bordered={false}>预约需审批</Tag>}
                   {d.in_use_now && <Tag color="blue" bordered={false}>正在使用</Tag>}
                 </Space>
                 <div className="muted" style={{ marginTop: 4 }}>
-                  {d.model} · {d.manufacturer} · 资产编号 <span className="mono">{d.asset_no}</span>
+                  {d.model} <span className="detail-model-separator">/</span> {d.manufacturer}
                 </div>
                 <Space size={18} className="muted" style={{ marginTop: 8, fontSize: 13 }} wrap>
                   <span><EnvironmentOutlined /> {d.lab_name} · {d.building} {d.room}</span>
@@ -56,21 +56,12 @@ export default function DeviceDetail() {
                   <span>{d.category_name}</span>
                 </Space>
                 {d.description && <div style={{ marginTop: 10, maxWidth: 720 }}>{d.description}</div>}
+                <div className="detail-primary-action">{d.qualified ? <span className="qualified-mark"><CheckCircleFilled /> 已满足操作资质</span> : <Button type="link" onClick={() => nav('/my/certs')}>查看并申请所需资质</Button>}<Button type="primary" icon={<CalendarOutlined aria-hidden />} disabled={d.status !== 'available' || !d.qualified} onClick={() => setPickerOpen(true)}>选择预约时段</Button></div>
               </div>
-            </Space>
-          </Col>
-          <Col>
-            <div className="kv" style={{ gridTemplateColumns: '88px auto' }}>
-              <span>单次时长</span><span>{d.min_slot_min}–{d.max_slot_min} 分钟</span>
-              <span>时间粒度</span><span>{d.slot_step_min} 分钟</span>
-              <span>可提前</span><span>{d.max_advance_days} 天</span>
-              <span>近 30 天</span><span>利用率 {d.use_rate ?? 0}% · {d.recent_count ?? 0} 次预约</span>
-            </div>
-          </Col>
-        </Row>
-      </Card>
+        <div className="detail-rule-strip"><div><span>单次预约</span><b>{d.min_slot_min}–{d.max_slot_min}<small>分钟</small></b></div><div><span>时段间隔</span><b>{d.slot_step_min}<small>分钟</small></b></div><div><span>可提前预约</span><b>{d.max_advance_days}<small>天</small></b></div><div><span>近 30 天利用率</span><b>{d.use_rate ?? 0}<small>%</small></b></div></div>
+      </section>
 
-      <Card>
+      <Card className="schedule-card">
         <Tabs
           items={[
             {
@@ -92,6 +83,7 @@ export default function DeviceDetail() {
               children: (
                 <>
                   <Table
+                    scroll={{ x: 'max-content' }}
                     rowKey="cert_type_id"
                     pagination={false}
                     dataSource={d.requirements}
@@ -103,9 +95,9 @@ export default function DeviceDetail() {
                         title: '是否满足',
                         render: (_, r: any) =>
                           r.my_level >= r.min_level ? (
-                            <span style={{ color: '#16a34a' }}><CheckCircleFilled /> 满足</span>
+                            <span style={{ color: '#23745b' }}><CheckCircleFilled /> 满足</span>
                           ) : (
-                            <span style={{ color: '#dc2626' }}><CloseCircleFilled /> 不满足</span>
+                            <span style={{ color: '#ba4842' }}><CloseCircleFilled /> 不满足</span>
                           ),
                       },
                     ]}
@@ -183,6 +175,8 @@ export default function DeviceDetail() {
           ]}
         />
       </Card>
+
+      <SchedulePicker open={pickerOpen} device={d} onClose={() => setPickerOpen(false)} onSelect={(start, end) => setTarget({ mode: 'reserve', start, end })} />
 
       <BookingModal
         device={d}

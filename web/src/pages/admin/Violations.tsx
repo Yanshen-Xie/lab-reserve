@@ -34,6 +34,7 @@ export default function Violations() {
         <Tabs activeKey={tab} onChange={(k) => { setTab(k); setPage(1); }}
           items={[{ key: 'appealing', label: '待处理申诉' }, { key: 'valid', label: '有效记录' }, { key: 'revoked', label: '已撤销' }, { key: 'all', label: '全部' }]} />
         <Table
+          scroll={{ x: 'max-content' }}
           rowKey="vio_id"
           loading={list.loading}
           dataSource={list.data?.items}

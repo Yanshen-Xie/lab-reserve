@@ -85,6 +85,7 @@ export default function DeviceManage() {
       />
       <div className="table-card">
         <Table
+          scroll={{ x: 'max-content' }}
           rowKey="device_id"
           loading={list.loading}
           dataSource={list.data}

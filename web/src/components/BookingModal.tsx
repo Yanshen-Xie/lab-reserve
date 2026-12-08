@@ -70,7 +70,7 @@ export default function BookingModal({ device, target, onClose, onDone }: Props)
         <div style={{ fontWeight: 600, fontSize: 15 }}>{device.name}</div>
         <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{device.lab_name} · {device.room}</div>
         <div style={{ marginTop: 10, fontSize: 15 }}>
-          <ClockCircleOutlined style={{ color: '#2f5bea', marginRight: 8 }} />
+          <ClockCircleOutlined style={{ color: '#176451', marginRight: 8 }} />
           {target.start.format('M月D日 dddd HH:mm')} – {target.end.format('HH:mm')}
           <span className="muted" style={{ marginLeft: 8 }}>共 {minutes} 分钟</span>
         </div>

@@ -91,7 +91,7 @@ export default function MyReservations() {
               render: (_, r: any) => (
                 <Space direction="vertical" size={2}>
                   <StatusTag map={RES_STATUS} value={r.status} />
-                  {r.status === 'offered' && <span style={{ fontSize: 12, color: '#7c3aed' }}>{tz(r.offer_expires_at).format('HH:mm')} 前确认</span>}
+                  {r.status === 'offered' && <span style={{ fontSize: 12, color: '#8a713e' }}>{tz(r.offer_expires_at).format('HH:mm')} 前确认</span>}
                   {r.check_in_at && r.status !== 'in_use' && r.check_out_at && (
                     <span className="muted" style={{ fontSize: 12 }}>
                       实际 {tz(r.check_in_at).format('HH:mm')}–{tz(r.check_out_at).format('HH:mm')}

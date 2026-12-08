@@ -7,25 +7,31 @@ import App from './App';
 import { AuthProvider } from './auth';
 import './styles.css';
 
-// 主题：克制的蓝色作为主色，浅灰背景、白色卡片、圆角
 const theme = {
   token: {
-    colorPrimary: '#2f5bea',
-    colorInfo: '#2f5bea',
-    colorSuccess: '#16a34a',
-    colorWarning: '#d97706',
-    colorError: '#dc2626',
-    borderRadius: 8,
-    colorBgLayout: '#f4f6fa',
-    colorTextBase: '#1f2937',
+    colorPrimary: '#176451',
+    colorInfo: '#176451',
+    colorSuccess: '#23745b',
+    colorWarning: '#a36b1f',
+    colorError: '#ba4842',
+    borderRadius: 6,
+    colorBgLayout: '#f4f5f0',
+    colorBorder: '#d9dfd8',
+    colorBorderSecondary: '#e7ebe4',
+    colorTextBase: '#202e29',
+    colorTextSecondary: '#69766e',
+    controlHeight: 38,
     fontFamily: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, sans-serif',
     fontSize: 14,
   },
   components: {
-    Layout: { siderBg: '#ffffff', headerBg: '#ffffff', headerHeight: 60, headerPadding: '0 24px' },
-    Menu: { itemBorderRadius: 8, itemMarginInline: 10, itemHeight: 40, groupTitleColor: '#9aa3b2', itemSelectedBg: '#eef2ff' },
-    Card: { headerFontSize: 15 },
-    Table: { headerBg: '#f8fafc', headerColor: '#4b5563' },
+    Layout: { siderBg: '#123e32', headerBg: '#ffffff', headerHeight: 76, headerPadding: '0 32px' },
+    Menu: { itemBorderRadius: 5, itemMarginInline: 16, itemHeight: 43, darkItemBg: '#123e32', darkSubMenuItemBg: '#123e32', darkItemColor: '#c1d2c9', darkGroupTitleColor: '#829f90', darkItemSelectedBg: '#e7eddf', darkItemSelectedColor: '#163f32', darkItemHoverBg: '#204d3f' },
+    Card: { headerFontSize: 16, headerHeight: 62, paddingLG: 24 },
+    Table: { headerBg: '#f2f5ef', headerColor: '#627167', rowHoverBg: '#f7f9f4', cellPaddingBlock: 17 },
+    Tabs: { horizontalItemGutter: 30, titleFontSize: 14 },
+    Button: { primaryShadow: 'none', defaultShadow: 'none', fontWeight: 500 },
+    Segmented: { trackBg: '#f0f3ed', itemSelectedBg: '#ffffff' },
   },
 };
 

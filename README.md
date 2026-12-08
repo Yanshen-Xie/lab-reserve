@@ -6,6 +6,18 @@
 - 后端：Node.js 20 + Fastify + node-postgres，TypeScript
 - 前端：React 18 + Ant Design 5 + ECharts，Vite 构建
 
+## 界面
+
+界面围绕仪器查找、资质准入、周排期与预约进度组织。主色采用深绿，配暖白背景；桌面提供分组导航，手机使用抽屉导航与独立时段选择表单。设备分类图形、状态标签、表格与弹窗沿用同一套视觉样式。
+
+![科研工作台](docs/images/ui_dashboard_green.png)
+
+![仪器设备库](docs/images/ui_devices_green.png)
+
+![仪器档案与周排期](docs/images/ui_schedule_green.png)
+
+校徽和矢量图形的来源见[图形说明](web/public/ASSETS.md)，本轮实际浏览器检查见[界面验证](docs/test-results/界面改版验证.md)。
+
 ## 目录结构
 
 ```
@@ -141,7 +153,7 @@ scripts/gen_dict.sh
 
 并发脚本峰值使用109个控制与业务连接，测试实例需为这些连接及保留连接留出容量，以上启动示例使用160。脚本启动时检查连接数，业务不变量失败时返回非零退出码。新增加的跨业务场景见`database/tests/t09_consistency.sql`、`server/test/consistency.test.ts`；升级及回滚保护见`server/test/migration.test.ts`。
 
-2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的实际结果、升级记录和界面检查见[本次验证](docs/test-results/20261208验证.md)。报告与演示视频仍待制作，当前测试记录作为后续撰写依据。
+2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的实际结果、升级记录和界面检查见[本次验证](docs/test-results/20261208验证.md)。演示视频单独交付，课程报告与最终提交包待制作。
 
 ## 主要设计
 

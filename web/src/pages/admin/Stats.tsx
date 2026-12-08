@@ -8,7 +8,7 @@ import { WEEKDAY } from '../../constants';
 import { useAsync } from '../../hooks';
 import { tz } from '../../time';
 
-const BLUE = '#2f5bea';
+const PRIMARY = '#176451';
 
 /** 把表格数据导出为 CSV（带 BOM，Excel 打开不乱码） */
 function exportCsv(name: string, header: string[], rows: (string | number | null)[][]) {
@@ -41,10 +41,10 @@ export default function Stats() {
         { type: 'value', name: '机时', splitLine: { show: false } },
       ],
       series: [
-        { name: '完成', type: 'bar', stack: 'n', data: rows.map((r) => r.n_completed), itemStyle: { color: BLUE }, barMaxWidth: 14 },
-        { name: '爽约', type: 'bar', stack: 'n', data: rows.map((r) => r.n_no_show), itemStyle: { color: '#f97316' } },
+        { name: '完成', type: 'bar', stack: 'n', data: rows.map((r) => r.n_completed), itemStyle: { color: PRIMARY }, barMaxWidth: 14 },
+        { name: '爽约', type: 'bar', stack: 'n', data: rows.map((r) => r.n_no_show), itemStyle: { color: '#b68544' } },
         { name: '取消/撤销', type: 'bar', stack: 'n', data: rows.map((r) => r.n_cancelled), itemStyle: { color: '#cbd5e1' } },
-        { name: '实际机时（小时）', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'none', data: rows.map((r) => r.used_hours), lineStyle: { color: '#16a34a', width: 2 }, itemStyle: { color: '#16a34a' } },
+        { name: '实际机时（小时）', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'none', data: rows.map((r) => r.used_hours), lineStyle: { color: '#23745b', width: 2 }, itemStyle: { color: '#23745b' } },
       ],
     };
   }, [trend.data]);
@@ -56,7 +56,7 @@ export default function Stats() {
       grid: { left: 150, right: 30, top: 10, bottom: 20 },
       xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' }, splitLine: { lineStyle: { color: '#f1f3f6' } } },
       yAxis: { type: 'category', data: rows.map((r) => r.name), axisTick: { show: false }, axisLine: { show: false } },
-      series: [{ type: 'bar', data: rows.map((r) => r.use_rate ?? 0), itemStyle: { color: BLUE, borderRadius: [0, 4, 4, 0] }, barMaxWidth: 14,
+      series: [{ type: 'bar', data: rows.map((r) => r.use_rate ?? 0), itemStyle: { color: PRIMARY, borderRadius: [0, 4, 4, 0] }, barMaxWidth: 14,
         label: { show: true, position: 'right', formatter: '{c}%', color: '#6b7280', fontSize: 11 } }],
     };
   }, [util.data]);
@@ -71,7 +71,7 @@ export default function Stats() {
       xAxis: { type: 'category', data: hours.map((h) => `${h}时`), splitArea: { show: true }, axisTick: { show: false } },
       yAxis: { type: 'category', data: WEEKDAY.slice(1), inverse: true, axisTick: { show: false } },
       visualMap: { min: 0, max, calculable: false, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 120, itemWidth: 10,
-        inRange: { color: ['#f5f7ff', '#c7d2fe', '#6d8af5', '#2f5bea', '#1e3a8a'] }, text: ['繁忙', '空闲'] },
+        inRange: { color: ['#f4f7ee', '#c9d9bd', '#82a279', '#176451', '#234d35'] }, text: ['繁忙', '空闲'] },
       series: [{ type: 'heatmap', data: rows.filter((r) => r.hour >= 8).map((r) => [r.hour - 8, r.weekday - 1, r.busy_hours]),
         itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 3 } }],
     };
@@ -83,13 +83,13 @@ export default function Stats() {
     series: [{
       type: 'pie', radius: ['48%', '72%'], center: ['36%', '50%'], itemStyle: { borderColor: '#fff', borderWidth: 2 },
       label: { show: false }, data: (vio.data ?? []).filter((v) => v.n > 0).map((v) => ({ name: v.name, value: v.n })),
-      color: ['#f97316', '#2f5bea', '#7c3aed', '#dc2626', '#0891b2'],
+      color: ['#b68544', '#176451', '#8a713e', '#ba4842', '#427480'],
     }],
   }), [vio.data]);
 
   return (
     <>
-      <PageHeader title="统计报表" desc="按天汇总的数据来自物化视图 mv_device_daily_usage，后台每 10 分钟刷新一次。" />
+      <PageHeader title="统计报表" desc="查看仪器利用率、预约趋势与实际机时。统计数据每 10 分钟更新。" />
       <Card title="预约趋势" style={{ marginBottom: 16 }}
         extra={<Segmented size="small" value={days} onChange={(v) => setDays(v as number)} options={[{ value: 14, label: '14 天' }, { value: 30, label: '30 天' }, { value: 60, label: '60 天' }]} />}>
         <Chart option={trendOpt} height={300} />
@@ -117,6 +117,7 @@ export default function Stats() {
                 ['设备', '实验室', '分类', '预约数', '完成数', '爽约数', '开放分钟', '使用分钟', '利用率%', '爽约率%'],
                 (util.data ?? []).map((d) => [d.name, d.lab_name, d.category_name, d.n_total, d.n_completed, d.n_no_show, d.open_min, d.used_min, d.use_rate, d.no_show_rate]))}>导出 CSV</Button>}>
             <Table
+              scroll={{ x: 'max-content' }}
               rowKey="device_id"
               size="small"
               loading={util.loading}
@@ -136,6 +137,7 @@ export default function Stats() {
         <Col xs={24} xl={10}>
           <Card title="近 30 天机时排行" styles={{ body: { padding: 0 } }}>
             <Table
+              scroll={{ x: 'max-content' }}
               rowKey="user_id"
               size="small"
               loading={top.loading}

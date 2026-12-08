@@ -65,6 +65,7 @@ export default function Users() {
       </div>
       <div className="table-card">
         <Table
+          scroll={{ x: 'max-content' }}
           rowKey="user_id"
           loading={list.loading}
           dataSource={list.data}
