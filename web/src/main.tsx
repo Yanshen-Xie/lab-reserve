@@ -8,6 +8,7 @@ import { AuthProvider } from './auth';
 import './styles.css';
 import PointerMotion from './components/PointerMotion';
 import './spectrum.css';
+import './surfaces.css';
 
 const theme = {
   token: {

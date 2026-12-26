@@ -1,0 +1,120 @@
+.login-wrap {
+  background:
+    radial-gradient(ellipse 56% 63% at 24% 81%, #029a9296, transparent 76%),
+    radial-gradient(ellipse 50% 60% at 67% 32%, #3047a7aa, transparent 77%),
+    radial-gradient(ellipse 42% 52% at 102% 91%, #048da999, transparent 80%),
+    linear-gradient(138deg, #042e38, #081f40 42%, #093559 75%, #061f35);
+}
+.login-wrap .login-art, .login-wrap .login-form-side { background: transparent; }
+.login-wrap .login-art { overflow: visible; }
+.login-wrap { overflow: clip; }
+.login-wrap .login-story .diffraction {
+  mask-image: linear-gradient(90deg,#000 72%, transparent 99%);
+}
+.login-wrap .login-card {
+  background: linear-gradient(132deg, #15507170 0%, #092743cc 53%, #10295796);
+  backdrop-filter: blur(25px) saturate(125%);
+  border: 1px solid #9eebf247;
+  box-shadow: 0 26px 68px -18px #00193292, inset 0 1px #b3fff726;
+  color: #ebf8ff;
+  border-radius: 21px;
+}
+.login-card h2, .login-card .login-mobile-brand, .login-card .demo-account b { color:#f4fcff; }
+.login-card .eyebrow, .login-card .ant-input-prefix .muted, .login-card .demo-account .anticon { color:#7fefd9; }
+.login-card .login-form-desc, .login-card .ant-form-item-label label, .login-card .demo-account > span > span,
+.login-card .demo-password, .login-card .login-course, .login-card .ant-divider { color:#c2dceb; }
+.login-card .ant-divider::before, .login-card .ant-divider::after { border-color:#96cad644; }
+.login-card .ant-input-affix-wrapper, .login-card .demo-account {
+  color:#eefcff;
+  background:#051e394d;
+  border-color:#a4d8f149;
+  border-radius:10px;
+}
+.login-card .ant-input-affix-wrapper input.ant-input { color:#f4fcff; background:transparent; caret-color:#7dffe3; }
+.login-card .ant-input-affix-wrapper input::placeholder, .login-card .ant-input-password-icon.anticon { color:#aacadc; }
+.login-card input:-webkit-autofill { -webkit-text-fill-color:#e8fbff; box-shadow:0 0 0 100px #123557 inset; }
+.login-card .ant-form-item-explain-error {color:#ffb8ab;}
+.login-card .ant-input-affix-wrapper:hover, .login-card .ant-input-affix-wrapper:focus-within,
+.login-card .demo-account:is(:hover,:focus-visible) {
+  border-color:#73eed8;
+  background:#1367796b;
+  box-shadow:0 0 0 3px #67ddcf18;
+}
+.login-card .ant-btn.ant-btn-primary:not(:disabled) {
+  background:linear-gradient(105deg,#64e6c6,#80f1e5 55%,#82d7ff);
+  color:#042a42;
+  font-weight:650;
+  box-shadow:0 6px 19px -7px #24cbcd70;
+}
+.login-art .login-process b {color:#78edd6;}
+.login-wrap .login-brand i {background:#c0e6e74d;}
+.login-form-side .spectrum-field {opacity:.65;mask-image:linear-gradient(90deg,transparent,#000 24%);}
+
+.workspace.ant-layout {
+  --line:#749fac38;
+  --pane:linear-gradient(116deg, #e6faf0b8, #edfaffbf 46%, #e1ebffc9);
+  --tint:linear-gradient(110deg,#62d4c42b, #82bfe326 58%,#879aef24);
+  background:
+    radial-gradient(ellipse 54% 72% at 102% 0%,#a6b8f7,transparent),
+    radial-gradient(ellipse 50% 64% at 95% 98%,#80d9dd,transparent),
+    radial-gradient(ellipse 64% 650px at 10% 2%,#a6e5da,transparent),
+    linear-gradient(124deg,#e0f1f5 30%,#c4def6 84%);
+  background-attachment:fixed;
+}
+.workspace .app-header.ant-layout-header {
+  background:linear-gradient(115deg,#e0f6f1ac,#e6f1ffaf 70%,#dce7ffb3);
+  border-bottom:1px solid #f5ffff80;
+}
+.workspace .spectrum-field {opacity:.6;}
+.workspace .app-content :is(.ant-card,.stat-grid,.device-card,.device-detail-hero,.catalog-tools,.table-card,.cert-card,.admin-entry) {
+  background:var(--pane);
+  border:1px solid #f2ffffae;
+  box-shadow:inset 0 1px 0 #ffffff55, 0 8px 24px -16px #1846694d;
+  backdrop-filter:blur(15px) saturate(112%);
+}
+.workspace .app-content :is(.stat-card,.ant-card-body,.ant-table,.ant-table-container,.ant-table-tbody>tr>td,.ant-table-empty .ant-table-placeholder) { background:transparent; }
+.workspace .app-content .ant-card > .ant-card-head, .workspace .device-card .device-card-action,
+.workspace .stat-card.clickable:hover, .workspace .app-content .ant-table-thead>tr>th {
+  background:var(--tint);
+  border-color:var(--line);
+  color:#123d55;
+}
+.workspace .app-content .ant-table-tbody>tr>td {border-color:#749fac2e;}
+.workspace .app-content .ant-table-tbody>tr:hover>td {background:#bdede95c;}
+.workspace .app-content .ant-table-cell-fix-right, .workspace .app-content .ant-table-cell-fix-left {background-color:#e2f3fb;}
+.workspace .app-content .ant-table-tbody>tr:hover>td:is(.ant-table-cell-fix-right,.ant-table-cell-fix-left) {background-color:#ceefe9;}
+.workspace .app-content .cert-card.held {border-top:3px solid #168976;}
+.workspace .app-content .device-card:hover .device-card-action {background:var(--action);color:#fff;}
+.workspace .date-label, .workspace .page-extra, .workspace .app-content .ant-segmented {background:#e2f8f6a3;}
+.workspace .app-content :is(.ant-input-affix-wrapper,.ant-select-selector,.ant-picker,.ant-btn-default:not(.ant-btn-dangerous),.ant-pagination-item) {
+  background-color:#f0fbffb8;
+  border-color:#9cbacb99;
+}
+.workspace .app-content .ant-input-affix-wrapper input {background:transparent;}
+.workspace .booking-entry .dashboard-search .ant-input-affix-wrapper {background:#eafbffef;}
+.workspace .app-content .ant-select-selection-placeholder, .workspace .app-content input::placeholder {color:#527187;}
+.workspace .app-content .ant-btn-default:not(.ant-btn-dangerous):hover {border-color:#007668;}
+.ant-drawer .ant-drawer-content:not(.mobile-nav .ant-drawer-content),.ant-modal .ant-modal-content {
+  background:linear-gradient(146deg,#e6faf6,#f0f8ff 47%,#e3edff);
+}
+@media (max-width:767px) {
+  .login-wrap .login-form-side {padding:14px;}
+  .login-wrap .login-card {backdrop-filter:blur(16px);padding-block:19px;}
+  .login-wrap .ant-form-item {margin-bottom:17px;}
+  .login-wrap .login-course {padding-top:10px;}
+  .workspace .app-content :is(.ant-card,.stat-grid,.device-card,.device-detail-hero,.catalog-tools,.table-card,.cert-card) {backdrop-filter:none;}
+}
+@media (forced-colors: active) {
+  .login-card .ant-input-affix-wrapper, .login-card .demo-account {border:1px solid CanvasText;}
+}
+
+.workspace .app-content :is(.table-card,.catalog-tools) {border-radius:15px;}
+.workspace .app-content .detail-rule-strip, .workspace .app-content .panel-note,
+.workspace .app-content .card-soft, .workspace .app-content .ws-head, .workspace .app-content .ws-times {background:#b9dfeb52;}
+.workspace .app-content .ws-grid {background:#eafafead;}
+.workspace .app-content .ws-head.today {background:#a2ead7a1;}
+.workspace .app-content .category-tabs button {background:transparent;}
+.workspace .app-content .category-tabs button:hover {background:#8cddde33;}
+.workspace .app-content .suggestions-list button {background:linear-gradient(105deg,#c4f3ed,#c8e6fc);}
+.workspace .app-content .suggestions-list button:hover {background:linear-gradient(105deg,#92f4da,#bce1ff);}
+.workspace .app-content .muted {color:#465e70;}
