@@ -43,7 +43,7 @@ database/
   perf/gen_bulk.sql        性能测试用的约 100 万条预约
 server/
   src/                     后端源码（routes/ 下 10 个路由模块，67 个接口）
-  test/                    接口及升级测试（vitest，62 个用例，含跨业务并发和数据保留）
+  test/                    接口及升级测试（vitest，63 个用例，含跨业务并发、隐私审计与数据保留）
   bench/concurrency.ts     并发一致性测试（6 个实验，含对照组）
   bench/perf.ts            索引与查询优化对比
   bench/http_load.ts       接口压测与经接口的并发抢订
@@ -141,7 +141,7 @@ PGDATABASE=labreserve_test scripts/init_db.sh --seed
 PGDATABASE=labreserve_test scripts/test_db.sh            # 10 个文件，313 项断言
 
 # 接口测试：每个测试文件开始时自动重建 labreserve_test
-scripts/test_api.sh                                     # 6 个文件，62 个用例
+scripts/test_api.sh                                     # 6 个文件，63 个用例
 
 # 并发一致性测试（结果写入 docs/test-results/concurrency.txt）
 cd server && PGDATABASE=labreserve_test npx tsx bench/concurrency.ts
@@ -160,14 +160,14 @@ scripts/gen_dict.sh
 
 并发脚本峰值使用109个控制与业务连接，测试实例需为这些连接及保留连接留出容量，以上启动示例使用160。脚本启动时检查连接数，业务不变量失败时返回非零退出码。新增加的跨业务场景见`database/tests/t09_consistency.sql`、`server/test/consistency.test.ts`；升级及回滚保护见`server/test/migration.test.ts`。
 
-2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的实际结果、升级记录和界面检查见[本次验证](docs/test-results/20261208验证.md)。演示视频单独交付，课程报告与最终提交包待制作。
+2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的性能、升级与界面检查见[本次验证](docs/test-results/20261208验证.md)；2026年12月26日新增时段推荐与顺延日志隐私保护后，在实验室服务器上用 `scripts/test_all.sh` 复测全部测试（313 项数据库断言、63 个接口用例、6 组并发实验全部通过），最新输出见 `docs/test-results/`。课程设计报告已完成，演示视频单独交付。
 
 ## 主要设计
 
 - **冲突检测**：`reservation` 上的排他约束 `EXCLUDE USING gist (device_id WITH =, period WITH &&) WHERE (status IN 占用态)`，在数据库层面保证同一设备的有效预约时段不重叠，并发下单也不会重复占用。
 - **状态流转**：允许的流转写在 `res_status_transition`、`device_status_transition` 两张表中，由触发器检查；每次流转由触发器写入状态日志。
 - **实际交接**：预约区间可以首尾相接，`in_use`的部分唯一索引另行保证一台设备至多一名实际使用者；前人签退后下一位才能签到，签到时重查当前资质。
-- **候补顺延**：时段被释放（取消、驳回、待审批失效、爽约、提前签退、名额超时）时，按排队先后把整段空闲且满足资质、配额的候补转为待确认预约。满额候补保留排队，定时任务在配额释放后重试；名额结束时触发器同步关闭候补记录。
+- **候补顺延**：时段被释放（取消、驳回、待审批失效、爽约、提前签退、名额超时）时，按排队先后把整段空闲且满足资质、配额的候补转为待确认预约。满额候补保留排队，定时任务在配额释放后重试；名额结束时触发器同步关闭候补记录；顺延日志对候补本人隐藏原操作人身份，保留设备管理方审计权限。
 - **信用与暂停**：违规表上的触发器重新计算 90 天内的违规分，达到 6 分自动生成暂停记录；暂停记录上的触发器撤销暂停期内的预约。申诉成功使分数回落时自动解除。
 - **最小权限**：后端使用的 labres_app 对业务表只有查询权限，预约、候补、违规、证书、日志只能经存储过程修改；设备状态列用列级权限排除，只能经 sp_set_device_status 修改。
 - **并发控制**：普通预约先共享取得事务协调锁，再取用户锁、设备锁，最后校验并写入；不同用户在不同设备上的预约可并行。递补、资格变更、设备变更和定时批次排他取得协调锁，保护跨用户、跨设备的一致性。定时批次互斥，内部使用行锁及`SKIP LOCKED`；后端重试死锁与序列化失败。

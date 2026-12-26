@@ -2,10 +2,11 @@
  RUN  v2.1.9 /data2/xieyanshen/数据库课设/lab-reserve-gh/server
 
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 推荐只读、校验时长和设备，返回本人可用的对齐时段
- ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 张一鸣预约周二 10–12 点，自动确认
+ ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 张一鸣预约周二 10–12 点，自动确认 322ms
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 刘思琪预约重叠时段得到 409，转而加入候补，排第 1 位
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 排期表显示该时段有 1 人候补
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 张一鸣取消后，刘思琪收到名额通知，预约状态为候补待确认
+ ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 候补人看不到原预约人的身份，设备负责人仍可追溯顺延来源
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 刘思琪确认名额，预约变为已确认
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 开始前 15 分钟内签到、结束时签退，状态日志完整
  ✓ test/flow.test.ts > 爽约、申诉与信用 > 预约后不签到，定时任务判为爽约，信用分增加
@@ -32,17 +33,15 @@
  ✓ test/auth_permission.test.ts > 查看他人数据 > "我的预约"只包含本人的数据
  ✓ test/auth_permission.test.ts > 查看他人数据 > 通知只能标记自己的
  ✓ test/auth_permission.test.ts > 查看他人数据 > 不能撤回、申诉别人的申请和违规
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态 15432ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约 31591ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补 20815ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态 15671ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约 16943ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补 15494ms
  ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约 20064ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条 21872ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 批准升级与吊销并发时，最终证书保持吊销状态 20510ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 管理员通过设备接口提高等级时，旧预约和候补同步结束且不记违规 19168ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约 16132ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条 15863ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 批准升级与吊销并发时，最终证书保持吊销状态 29352ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 管理员通过设备接口提高等级时，旧预约和候补同步结束且不记违规 26891ms
  ✓ test/validation.test.ts > 参数校验 > 路径参数不是正整数时返回 400
  ✓ test/validation.test.ts > 参数校验 > 不存在的对象返回 404
  ✓ test/validation.test.ts > 参数校验 > 预约缺少字段、时间格式错误、用途过长时返回 400 并指出字段
@@ -65,11 +64,11 @@
  ✓ test/admin_extra.test.ts > 基础数据维护 > 实验室负责人必须是设备管理员（数据库触发器拦截）
  ✓ test/admin_extra.test.ts > 基础数据维护 > 已有设备要求 3 级时，不能把电镜证最高等级降到 2
  ✓ test/admin_extra.test.ts > 基础数据维护 > 重复的分类名称由唯一约束拦下（409）
- ✓ test/migration.test.ts > 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 18298ms
- ✓ test/migration.test.ts > 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 45100ms
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 19891ms
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 15150ms
 
  Test Files  6 passed (6)
-      Tests  62 passed (62)
-   Start at  05:13:30
-   Duration  388.59s (transform 508ms, setup 0ms, collect 2.56s, tests 384.02s, environment 2ms, prepare 459ms)
+      Tests  63 passed (63)
+   Start at  06:37:37
+   Duration  309.78s (transform 629ms, setup 0ms, collect 2.62s, tests 305.02s, environment 2ms, prepare 547ms)
 
