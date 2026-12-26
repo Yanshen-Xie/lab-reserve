@@ -63,10 +63,23 @@ describe('预约、冲突、候补与顺延', () => {
     const notes = await u2.get('/api/notifications?unread=1');
     expect(notes.body.some((n: any) => n.kind === 'offer' && n.res_id === offerId)).toBe(true);
   });
+  it('候补人看不到原预约人的身份，设备负责人仍可追溯顺延来源', async () => {
+    const path = `/api/reservations/${offerId}`;
+    expect((await u2.get(`/api/reservations/${r1}`)).status).toBe(404);
+    expect((await u1.get(path)).status).toBe(404);
+    const detail = await u2.get(path);
+    expect(detail.status).toBe(200);
+    expect(detail.body.logs[0]).toMatchObject({ to_status: 'offered', changed_by_name: null });
+    expect(JSON.stringify(detail.body)).not.toMatch(/张一鸣|24310101|纳米线形貌/);
+    const audit = await chen.get(path);
+    expect(audit.body.logs[0]).toMatchObject({ to_status: 'offered', changed_by_name: '张一鸣' });
+  });
   it('刘思琪确认名额，预约变为已确认', async () => {
     const r = await u2.post(`/api/reservations/${offerId}/accept-offer`);
     expect(r.status).toBe(200);
     expect(r.body.status).toBe('approved');
+    const detail = await u2.get(`/api/reservations/${offerId}`);
+    expect(detail.body.logs.map((l: any) => l.changed_by_name)).toEqual([null, '刘思琪']);
   });
   it('开始前 15 分钟内签到、结束时签退，状态日志完整', async () => {
     await env.setClock(1, '09:40');

@@ -46,13 +46,16 @@ export default async function reservationRoutes(app: FastifyInstance) {
     const { id: resId } = idParam.parse(req.params);
     const r = await queryOne(`SELECT ${DETAIL_COLS} FROM v_reservation_detail WHERE res_id = $1`, [resId]);
     if (!r) throw notFound('预约不存在');
-    if (r.user_id !== req.user.user_id && !(await canManageDevice(req, r.device_id))) throw notFound('预约不存在');
+    const canAudit = isAdmin(req) && await canManageDevice(req, r.device_id);
+    if (r.user_id !== req.user.user_id && !canAudit) throw notFound('预约不存在');
     const [logs, violations] = await Promise.all([
+      // 顺延日志沿用释放时段的事务发起人。仅设备管理方可见该身份，候补人看到系统自动处理。
       query(
         `SELECT l.log_id, l.from_status, l.to_status, l.changed_at, l.note, u.name AS changed_by_name
          FROM reservation_log l LEFT JOIN app_user u ON u.user_id = l.changed_by
+           AND ($2::boolean OR (l.to_status <> 'offered' AND (u.user_id = $3 OR u.role IN ('lab_admin', 'sys_admin'))))
          WHERE l.res_id = $1 ORDER BY l.changed_at, l.log_id`,
-        [resId],
+        [resId, canAudit, req.user.user_id],
       ),
       query(
         `SELECT v.vio_id, v.vio_type, t.name AS type_name, v.points, v.status, v.description
