@@ -67,7 +67,7 @@ export default function Devices() {
         <div className="device-grid">
           {data.map((d) => (
             <Link key={d.device_id} to={`/devices/${d.device_id}`} className={`device-card ${d.status !== 'available' ? 'disabled' : ''}`}>
-              <div className="device-visual"><div className="device-visual-label"><span>{d.category_name}</span><StatusTag map={DEVICE_STATUS} value={d.status} /></div><InstrumentArt category={d.category_name} /><span className="device-asset mono">{d.asset_no}</span></div>
+              <div className="device-visual" data-family={d.category_name}><div className="device-visual-label"><span>{d.category_name}</span><StatusTag map={DEVICE_STATUS} value={d.status} /></div><InstrumentArt category={d.category_name} /><span className="device-asset mono">{d.asset_no}</span></div>
               <div className="device-card-body">
               <div className="device-top">
                 <div style={{ flex: 1, minWidth: 0 }}>

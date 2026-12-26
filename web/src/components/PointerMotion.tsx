@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import './motion.css';
 
 const controls = 'a, button, [role="tab"], [role="menuitem"], .ws-block, .ant-select, .ant-table-row';
-const surfaces = '.device-card, .detail-illustration, .suggestions-list button, .stat-card, .cert-card, .demo-account, .ant-menu-item, .ant-btn';
+const surfaces = '.login-art, .booking-entry, .device-card, .detail-illustration, .suggestions-list button, .stat-card, .cert-card, .demo-account, .ant-menu-item, .ant-btn';
 
 export default function PointerMotion() {
   const ref = useRef<HTMLCanvasElement>(null);

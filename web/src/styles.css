@@ -1,11 +1,11 @@
 :root {
-  --primary: #176451;
-  --primary-soft: #eaf1e7;
-  --forest: #123e32;
-  --text: #202e29;
-  --text-2: #53655e;
-  --line: #dfe5db;
-  --bg: #f4f5f0;
+  --primary: #007668;
+  --primary-soft: #e2f5f3;
+  --forest: #09283b;
+  --text: #152a40;
+  --text-2: #50647b;
+  --line: #dce6ef;
+  --bg: #f2f6fb;
   --art-body: #f8faf4;
   --art-window: #e2ebdc;
   --art-screen: #245747;
@@ -16,7 +16,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font-family: "PingF
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid #88a993; outline-offset: 3px; }
-::selection { background: #d6e5cf; color: #123e32; }
+::selection { background: #d6e5cf; color: #09283b; }
 .muted { color: var(--text-2); }
 .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
 .eyebrow { color: var(--primary); font-size: 14px; font-weight: 600; letter-spacing: 1.6px; }

@@ -43,7 +43,7 @@ export default function DiffractionField() {
         if (energy > .12) moving = true;
         else energy = p.dx = p.dy = p.vx = p.vy = 0;
         const size = p.size + Math.min(1.6, energy / 36);
-        ctx.fillStyle = p.gold ? '#ffd78f' : energy > 36 ? '#eefff6' : '#8df5d3';
+        ctx.fillStyle = p.gold ? '#ffdf9e' : energy > 36 ? '#ffffff' : p.x > width * .7 ? '#def2ff' : '#8affee';
         ctx.globalAlpha = Math.min(1, p.alpha + energy / 200);
         ctx.fillRect(p.x + p.dx, p.y + p.dy, size, size);
       }

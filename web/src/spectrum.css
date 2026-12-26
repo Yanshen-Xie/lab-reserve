@@ -1,0 +1,139 @@
+/* 同一束冷光从深蓝过渡到青绿，状态标记沿用独立语义色。 */
+:root { --action: linear-gradient(112deg, #008063, #00757d 56%, #1655ad); }
+.app-sider.ant-layout-sider, .mobile-nav .ant-drawer-body {
+  background: radial-gradient(ellipse 150% 54% at 0 0, #11777199, transparent),
+              radial-gradient(ellipse 130% 55% at 100% 105%, #19499599, transparent),
+              linear-gradient(161deg, #092e42, #091c37 68%, #0c2749);
+}
+.app-sider .ant-menu, .mobile-nav .ant-menu { background: transparent; }
+.app-sider .ant-menu-item-selected, .mobile-nav .ant-menu-item-selected {
+  background: linear-gradient(115deg,#9cfae0,#96ebf2 62%,#adcfff) !important;
+  color: #052f45 !important;
+  box-shadow: 0 5px 18px #09bfd92b;
+}
+.brand-sub, .sider-footer div span { color: #b5d5e0; }
+.sider-footer { border-color: #8fbfd838; }
+.app-header.ant-layout-header {
+  background: linear-gradient(110deg, #ffffffed 40%,#effafbed,#f4f5ffed);
+  backdrop-filter: blur(16px);
+}
+.app-content { background: radial-gradient(70% 390px at 85% -110px,#c5e8f8aa,transparent); }
+.page-header h1, .detail-heading h1, .login-card h2, .device-name { color: #102d49; }
+.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-background-ghost) {
+  background-image: var(--action);
+  border: none;
+  box-shadow: 0 4px 12px #05538123;
+}
+.ant-btn-primary:not(:disabled):hover { filter: brightness(1.09); }
+.login-art, .booking-entry {
+  --glow-x: calc((var(--mx, .25) + .5) * 100%);
+  --glow-y: calc((var(--my, -.16) + .5) * 100%);
+  background:
+    radial-gradient(ellipse 24% 76% at var(--glow-x) var(--glow-y), #9dfffc42, transparent),
+    radial-gradient(ellipse 44% 112% at 75% 120%, #00ebc7 0%, #00b9aa99 42%, transparent 78%),
+    radial-gradient(ellipse 46% 146% at 108% -14%, #b59cff 0%, #5965edb3 37%, transparent 74%),
+    linear-gradient(123deg, #072742 4%, #075369 36%, #0875a4 64%, #283b99);
+}
+.booking-entry { border-radius: 20px; box-shadow: 0 12px 28px -16px #14569194; }
+.booking-entry .diffraction { width: 50%; }
+.booking-entry .dashboard-search .ant-btn.ant-btn-primary {
+  color: #062a42;
+  background: linear-gradient(116deg, #83f6cf, #9deaff);
+  box-shadow: none;
+}
+.booking-entry .entry-links button, .booking-entry-main p, .login-story p { color: #e4f6ff; }
+.login-story .eyebrow, .booking-entry .eyebrow { color: #89fae0; }
+.login-art {
+  background:
+    radial-gradient(ellipse 32% 32% at var(--glow-x) var(--glow-y), #8beef735, transparent),
+    radial-gradient(ellipse 90% 43% at 2% 81%, #18c7b3a6, transparent 74%),
+    radial-gradient(ellipse 66% 56% at 115% 47%, #a896ff, #414bdb94 51%, transparent 83%),
+    linear-gradient(156deg,#052f39 4%,#0b2648 32%,#066899 66%,#07243f 95%);
+}
+.login-story h1 {
+  font-family: inherit;
+  font-weight: 650;
+  letter-spacing: 2px;
+  line-height: 1.35;
+  color: #fff;
+}
+@supports (background-clip: text) {
+  .login-story h1, .booking-entry-main h2 {
+    width: fit-content;
+    background: linear-gradient(112deg,#fff 32%,#94ffe5 71%,#bdeaff);
+    background-clip: text;
+    color: transparent;
+  }
+}
+.login-process { color: #edfffd; }
+.login-form-side { background: radial-gradient(ellipse 84% 50% at 96% 0,#e1eaff,transparent),linear-gradient(147deg,#fff 51%,#e5faf7); }
+.login-card .demo-account { border-radius: 12px; border-color: #d7e5ee; background: #ffffffb8; }
+.login-card .ant-btn-primary { font-size: 16px; letter-spacing: 3px; }
+.app-content :is(.ant-card, .device-card, .device-detail-hero, .stat-grid, .catalog-filter, .suggestions) {
+  border-radius: 15px;
+  box-shadow: 0 6px 20px -12px #133f6729;
+}
+.stat-card .stat-icon { border-radius: 13px; color: white !important; background: linear-gradient(145deg,#16bf9e,#017379) !important; }
+.stat-card:nth-child(2) .stat-icon { background: linear-gradient(145deg,#ffb654,#e15e26) !important; }
+.stat-card:nth-child(3) .stat-icon { background: linear-gradient(145deg,#5fbefa,#335ddd) !important; }
+.stat-card:nth-child(4) .stat-icon { background: linear-gradient(145deg,#ab89ff,#6046c2) !important; }
+.stat-card.clickable:hover { background: linear-gradient(132deg,#eff9fa,white); }
+.app-content .suggestions {
+  background: radial-gradient(ellipse 50% 220% at 80% -80%,#65f0dc,transparent),linear-gradient(113deg,#063550,#007c81 48%,#3b54b2);
+}
+.suggestions-list button { color: #12344e; background: linear-gradient(115deg,white,#ddf7ff); border-radius: 10px; }
+.suggestions-list button:hover { background: linear-gradient(115deg,#afffe6,#a7dfff); }
+.device-card .device-visual, .device-detail-hero .detail-illustration {
+
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 55% 70% at calc((var(--mx, 0) + .5)*100%) calc((var(--my, 0) + .5)*100%),white,transparent),
+    radial-gradient(ellipse 72% 85% at 20% 110%,var(--flare,#53e3ca),transparent),
+    linear-gradient(128deg,#effbff 5%,#e6f4ff 45%, var(--edge,#85bcff));
+  color: var(--shade,#175880);
+}
+[data-family="扫描探针"], [data-family="生物成像与分析"] {
+  --flare: #8febbb;
+  --edge: #62d9ca;
+  --shade: #025d5b;
+}
+[data-family="光谱仪器"], [data-family="色谱质谱"] {
+  --flare: #8edbff;
+  --edge: #b5a1ff;
+  --shade: #483691;
+}
+[data-family="热分析"], [data-family="X 射线分析"] {
+  --flare: #ffdda8;
+  --edge: #ffbfa8;
+  --shade: #833d25;
+}
+.device-visual::before, .detail-illustration::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(#ffffff60 1px,transparent 1px),linear-gradient(90deg,#ffffff60 1px,transparent 1px);
+  background-size: 21px 21px;
+  mask-image: linear-gradient(150deg, #000, transparent 64%, #000);
+}
+.device-visual-label, .device-asset { color: var(--shade,#175880); font-weight: 500; }
+.device-asset { padding: 2px 6px; background: #ffffffbb; border-radius: 5px; right: 9px; bottom: 5px; font-size: 12px; }
+.device-visual .instrument-art, .detail-illustration .instrument-art {
+  --art-body: #fcfeff;
+  --art-window: #c8edff;
+  --art-screen: #0b344b;
+  --art-signal: #67ffd5;
+  color: var(--shade,#175880);
+  filter: drop-shadow(0 8px 8px #05416935);
+}
+.device-card .device-card-action { background: linear-gradient(105deg,#f1fbf8,#f0f6ff); color: #0a5e68; }
+.device-card:hover .device-card-action { background: var(--action); color: #fff; }
+.device-card.disabled .device-visual { filter: grayscale(.86); }
+.admin-entry { background: linear-gradient(106deg,#e0f9f1,#dceffe,#e5e8ff); border: none; border-radius: 16px; }
+@media (max-width: 767px) {
+  .booking-entry { background: linear-gradient(115deg, #072741, #046477 65%, #3459b7); }
+}
+@media (forced-colors: active) {
+  .login-story h1, .booking-entry-main h2 { color: CanvasText; }
+}

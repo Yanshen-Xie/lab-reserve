@@ -39,7 +39,7 @@ export default function DeviceDetail() {
         返回设备库
       </Button>
       <section className="device-detail-hero">
-          <div className="detail-illustration"><span>{d.category_name}</span><InstrumentArt category={d.category_name} /><span className="mono">{d.asset_no}</span></div>
+          <div className="detail-illustration" data-family={d.category_name}><span>{d.category_name}</span><InstrumentArt category={d.category_name} /><span className="mono">{d.asset_no}</span></div>
               <div className="detail-heading">
                 <div className="eyebrow">仪器档案</div>
                 <Space size={10} wrap>
