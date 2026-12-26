@@ -1,28 +1,7 @@
 
-> lab-reserve-server@1.0.0 test
-> vitest run --reporter=verbose
+ RUN  v2.1.9 /data2/xieyanshen/数据库课设/lab-reserve-gh/server
 
-
- RUN  v2.1.9 <project>/server
-
- ✓ test/auth_permission.test.ts > 登录与令牌 > 正确的账号密码可以登录，返回令牌和用户信息
- ✓ test/auth_permission.test.ts > 登录与令牌 > 密码错误返回 401，不区分账号是否存在
- ✓ test/auth_permission.test.ts > 登录与令牌 > 缺少必填字段返回 400
- ✓ test/auth_permission.test.ts > 登录与令牌 > 未带令牌访问接口返回 401
- ✓ test/auth_permission.test.ts > 登录与令牌 > 伪造的令牌返回 401
- ✓ test/auth_permission.test.ts > 登录与令牌 > 账号被停用后，已签发的令牌立即失效
- ✓ test/auth_permission.test.ts > 登录与令牌 > 修改密码：旧密码错误被拒绝，修改成功后新密码可以登录
- ✓ test/auth_permission.test.ts > 角色越权 > 学生不能访问管理端、系统管理和统计接口
- ✓ test/auth_permission.test.ts > 角色越权 > 设备管理员不能访问系统管理接口
- ✓ test/auth_permission.test.ts > 角色越权 > 学生不能审批预约、审核资质、记录违规
- ✓ test/auth_permission.test.ts > 角色越权 > 学生不能改设备状态、不能安排停机、不能新建设备
- ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能审批其他实验室设备的预约 403ms
- ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能修改其他实验室的设备，也不能把设备建到别人的实验室
- ✓ test/auth_permission.test.ts > 查看他人数据 > 不能查看、取消、签到别人的预约
- ✓ test/auth_permission.test.ts > 查看他人数据 > 排期表对普通用户隐藏他人的姓名和用途，对负责人可见
- ✓ test/auth_permission.test.ts > 查看他人数据 > "我的预约"只包含本人的数据
- ✓ test/auth_permission.test.ts > 查看他人数据 > 通知只能标记自己的
- ✓ test/auth_permission.test.ts > 查看他人数据 > 不能撤回、申诉别人的申请和违规
+ ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 推荐只读、校验时长和设备，返回本人可用的对齐时段
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 张一鸣预约周二 10–12 点，自动确认
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 刘思琪预约重叠时段得到 409，转而加入候补，排第 1 位
  ✓ test/flow.test.ts > 预约、冲突、候补与顺延 > 排期表显示该时段有 1 人候补
@@ -35,16 +14,35 @@
  ✓ test/flow.test.ts > 设备故障与维护 > 设备报故障后，未开始的预约被撤销并通知，设备列表显示故障
  ✓ test/flow.test.ts > 设备故障与维护 > 管理员新建设备并配置参数、资质要求和开放时间，学生可以按资质筛选到
  ✓ test/flow.test.ts > 统计报表 > 概览与利用率接口返回数据
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 正确的账号密码可以登录，返回令牌和用户信息
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 密码错误返回 401，不区分账号是否存在
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 缺少必填字段返回 400
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 未带令牌访问接口返回 401
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 伪造的令牌返回 401
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 账号被停用后，已签发的令牌立即失效
+ ✓ test/auth_permission.test.ts > 登录与令牌 > 修改密码：旧密码错误被拒绝，修改成功后新密码可以登录
+ ✓ test/auth_permission.test.ts > 角色越权 > 学生不能访问管理端、系统管理和统计接口
+ ✓ test/auth_permission.test.ts > 角色越权 > 设备管理员不能访问系统管理接口
+ ✓ test/auth_permission.test.ts > 角色越权 > 学生不能审批预约、审核资质、记录违规
+ ✓ test/auth_permission.test.ts > 角色越权 > 学生不能改设备状态、不能安排停机、不能新建设备
+ ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能审批其他实验室设备的预约
+ ✓ test/auth_permission.test.ts > 跨实验室越权（同为设备管理员） > 不能修改其他实验室的设备，也不能把设备建到别人的实验室
+ ✓ test/auth_permission.test.ts > 查看他人数据 > 不能查看、取消、签到别人的预约
+ ✓ test/auth_permission.test.ts > 查看他人数据 > 排期表对普通用户隐藏他人的姓名和用途，对负责人可见
+ ✓ test/auth_permission.test.ts > 查看他人数据 > "我的预约"只包含本人的数据
+ ✓ test/auth_permission.test.ts > 查看他人数据 > 通知只能标记自己的
+ ✓ test/auth_permission.test.ts > 查看他人数据 > 不能撤回、申诉别人的申请和违规
  ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态 4091ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态 15432ms
  ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约 3867ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补 3804ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约 4036ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约 31591ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补 20815ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约 20064ms
  ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条 3870ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 批准升级与吊销并发时，最终证书保持吊销状态 3847ms
- ✓ test/consistency.test.ts > 跨业务事务一致性 > 管理员通过设备接口提高等级时，旧预约和候补同步结束且不记违规 4194ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条 21872ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 批准升级与吊销并发时，最终证书保持吊销状态 20510ms
+ ✓ test/consistency.test.ts > 跨业务事务一致性 > 管理员通过设备接口提高等级时，旧预约和候补同步结束且不记违规 19168ms
  ✓ test/validation.test.ts > 参数校验 > 路径参数不是正整数时返回 400
  ✓ test/validation.test.ts > 参数校验 > 不存在的对象返回 404
  ✓ test/validation.test.ts > 参数校验 > 预约缺少字段、时间格式错误、用途过长时返回 400 并指出字段
@@ -67,10 +65,11 @@
  ✓ test/admin_extra.test.ts > 基础数据维护 > 实验室负责人必须是设备管理员（数据库触发器拦截）
  ✓ test/admin_extra.test.ts > 基础数据维护 > 已有设备要求 3 级时，不能把电镜证最高等级降到 2
  ✓ test/admin_extra.test.ts > 基础数据维护 > 重复的分类名称由唯一约束拦下（409）
- ✓ test/migration.test.ts > 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 4116ms
- ✓ test/migration.test.ts > 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 3565ms
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 18298ms
+ ✓ test/migration.test.ts > 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 45100ms
 
  Test Files  6 passed (6)
-      Tests  61 passed (61)
-   Start at  17:57:08
-   Duration  70.76s (transform 415ms, setup 0ms, collect 5.16s, tests 63.08s, environment 2ms, prepare 997ms)
+      Tests  62 passed (62)
+   Start at  05:13:30
+   Duration  388.59s (transform 508ms, setup 0ms, collect 2.56s, tests 384.02s, environment 2ms, prepare 459ms)
+
