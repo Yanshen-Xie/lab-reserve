@@ -13,7 +13,7 @@ import ReservationDrawer from '../components/ReservationDrawer';
 import ResActionButtons from '../components/ResActionButtons';
 import StatusTag from '../components/StatusTag';
 import DeviceIcon from '../components/DeviceIcon';
-import InstrumentArt from '../components/InstrumentArt';
+import DiffractionField from '../components/DiffractionField';
 import { useResActions } from '../components/useResActions';
 import { CREDIT_STATE, RES_STATUS } from '../constants';
 import { useAsync } from '../hooks';
@@ -69,17 +69,17 @@ function UserDashboard() {
     <>
       <section className="booking-entry">
         <div className="booking-entry-main">
-          <span className="eyebrow">仪器共享 · 科研服务</span>
-          <h2>预约仪器，安排实验</h2>
-          <p>按研究需要查找设备，查看开放时段与准入要求。</p>
+          <span className="eyebrow">仪器预约</span>
+          <h2>查找实验仪器</h2>
+          <p>按实验时长找空档，或在周排期中拖选。</p>
           <Input.Search className="dashboard-search" prefix={<SearchOutlined />} placeholder="搜索仪器名称、型号或资产编号" enterButton="查找仪器" value={query} maxLength={50} onChange={(e) => setQuery(e.target.value)} onSearch={() => nav(`/devices${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`)} />
           <div className="entry-links"><button onClick={() => nav('/devices')}><AppstoreOutlined /> 全部设备 <ArrowRightOutlined aria-hidden /></button><button onClick={() => nav('/my/certs')}><SafetyCertificateOutlined /> 我的操作资质 <ArrowRightOutlined aria-hidden /></button></div>
         </div>
-        <div className="booking-entry-art"><span className="art-label">PRECISION INSTRUMENTS</span><InstrumentArt /><div className="art-caption"><span>精密表征</span><span>开放 · 共享</span></div></div>
+        <DiffractionField />
       </section>
       <div className="stat-grid">
         <Stat icon={<CalendarOutlined />} color="#176451" bg="#eaf1e7" value={items.filter((r) => r.status !== 'offered').length} label="待开始的预约" onClick={() => nav('/my/reservations')} />
-        <Stat icon={<ClockCircleOutlined />} color="#8a713e" bg="#f3efdf" value={offers.length} label="待确认的候补名额" onClick={() => nav('/my/waitlist')} />
+        <Stat icon={<ClockCircleOutlined />} color="#8a713e" bg="#f3efdf" value={offers.length} label="待确认候补" onClick={() => nav('/my/waitlist')} />
         <Stat icon={<SafetyCertificateOutlined />} color="#23745b" bg="#edf3e7" value={effective.length} label={expiring.length ? `有效操作证 · ${expiring.length} 张将到期` : '有效操作证'} onClick={() => nav('/my/certs')} />
         <Stat icon={<WarningOutlined />} color={credit.credit_state === 'good' ? '#427480' : '#ba4842'} bg={credit.credit_state === 'good' ? '#eaf1f3' : '#f8e9e4'}
           value={<span>{credit.recent_points}<span className="muted" style={{ fontSize: 14 }}> / {threshold} 分</span></span>}

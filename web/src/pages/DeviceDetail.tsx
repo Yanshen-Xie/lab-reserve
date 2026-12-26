@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { get } from '../api';
 import BookingModal, { type BookingTarget } from '../components/BookingModal';
 import InstrumentArt from '../components/InstrumentArt';
+import SlotSuggestions from '../components/SlotSuggestions';
 import SchedulePicker from '../components/SchedulePicker';
 import ReservationDrawer from '../components/ReservationDrawer';
 import StatusTag from '../components/StatusTag';
@@ -50,7 +51,7 @@ export default function DeviceDetail() {
                 <div className="muted" style={{ marginTop: 4 }}>
                   {d.model} <span className="detail-model-separator">/</span> {d.manufacturer}
                 </div>
-                <Space size={18} className="muted" style={{ marginTop: 8, fontSize: 13 }} wrap>
+                <Space size={18} className="muted" style={{ marginTop: 8, fontSize: 15 }} wrap>
                   <span><EnvironmentOutlined /> {d.lab_name} · {d.building} {d.room}</span>
                   <span><UserOutlined /> 负责人 {d.manager_name}</span>
                   <span>{d.category_name}</span>
@@ -60,6 +61,11 @@ export default function DeviceDetail() {
               </div>
         <div className="detail-rule-strip"><div><span>单次预约</span><b>{d.min_slot_min}–{d.max_slot_min}<small>分钟</small></b></div><div><span>时段间隔</span><b>{d.slot_step_min}<small>分钟</small></b></div><div><span>可提前预约</span><b>{d.max_advance_days}<small>天</small></b></div><div><span>近 30 天利用率</span><b>{d.use_rate ?? 0}<small>%</small></b></div></div>
       </section>
+
+      {d.qualified && d.status === 'available' && (
+        <SlotSuggestions key={d.device_id} device={d} reloadKey={reloadKey}
+          onSelect={(start, end) => setTarget({ mode: 'reserve', start, end })} />
+      )}
 
       <Card className="schedule-card">
         <Tabs

@@ -189,6 +189,15 @@ export default async function deviceRoutes(app: FastifyInstance) {
     );
   });
 
+  app.get('/api/devices/:id/recommendations', async (req) => {
+    const { id: deviceId } = idParam.parse(req.params);
+    const { minutes } = z.object({ minutes: z.coerce.number().int().min(1).max(1440) }).parse(req.query);
+    return query(
+      'SELECT * FROM fn_recommend_slots($1, $2, $3) ORDER BY start_at',
+      [req.user.user_id, deviceId, minutes],
+    );
+  });
+
   // ---- 管理功能 ----
   async function saveDevice(actor: number, body: DeviceBody, deviceId?: number) {
     return tx(async (c) => {

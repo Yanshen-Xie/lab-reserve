@@ -16,7 +16,9 @@
 
 ![仪器档案与周排期](docs/images/ui_schedule_green.png)
 
-校徽和矢量图形的来源见[图形说明](web/public/ASSETS.md)，本轮实际浏览器检查见[界面验证](docs/test-results/界面改版验证.md)。
+设备详情中选择实验时长，可以查看近七天的推荐时段。系统优先减少下次实验无法利用的零碎机时，点击推荐即可填写用途。算法、对照实验与浏览器实测见[排期推荐验证](docs/test-results/排期推荐验证.md)。
+
+校徽和矢量图形的来源见[图形说明](web/public/ASSETS.md)，12 月 8 日的浏览器检查见[界面验证](docs/test-results/界面改版验证.md)。
 
 ## 目录结构
 
@@ -33,12 +35,13 @@ database/
   08_simulate_history.sql  用真实存储过程模拟最近 6 周的使用历史
   09_security.sql          最小权限授权：业务表只能经存储过程修改（SECURITY DEFINER、列级权限）
   10_comments.sql          表和列的注释（数据字典由此生成）
-  tests/                   数据库层测试（9 个文件，304 项断言）
+  11_slot_recommendations.sql  按资质和空档计算近期可约时段
+  tests/                   数据库层测试（10 个文件，313 项断言）
   migrations/              保留现有数据的版本升级脚本
   perf/gen_bulk.sql        性能测试用的约 100 万条预约
 server/
-  src/                     后端源码（routes/ 下 10 个路由模块，66 个接口）
-  test/                    接口及升级测试（vitest，61 个用例，含跨业务并发和数据保留）
+  src/                     后端源码（routes/ 下 10 个路由模块，67 个接口）
+  test/                    接口及升级测试（vitest，62 个用例，含跨业务并发和数据保留）
   bench/concurrency.ts     并发一致性测试（6 个实验，含对照组）
   bench/perf.ts            索引与查询优化对比
   bench/http_load.ts       接口压测与经接口的并发抢订
@@ -102,8 +105,10 @@ scripts/start.sh                       # 安装依赖、构建前后端，并在
 停止应用，使用库所有者的`PGUSER/PGPASSWORD`连接，保留备份后执行迁移。
 
 ```bash
-pg_dump -Fc -f labreserve-before-20261208.dump
+pg_dump -Fc -f labreserve-before-upgrade.dump
+# 已完成 12 月 8 日迁移的库可以跳过下一行
 psql -X -v ON_ERROR_STOP=1 -f database/migrations/20261208_booking_consistency.sql
+psql -X -v ON_ERROR_STOP=1 -f database/11_slot_recommendations.sql
 ```
 
 迁移保留用户和预约记录，修复旧候补与申请状态，并复核将来的预约。若一台设备已有多条“使用中”记录，迁移会整体回滚并提示先核对实际使用者、完成签退。迁移后重新构建并启动应用。详细规则见[事务与一致性](docs/事务与一致性.md)。
@@ -131,10 +136,10 @@ scripts/test_all.sh [--perf]
 ```bash
 # 数据库层测试：每个文件在事务中执行后回滚
 PGDATABASE=labreserve_test scripts/init_db.sh --seed
-PGDATABASE=labreserve_test scripts/test_db.sh            # 9 个文件，304 项断言
+PGDATABASE=labreserve_test scripts/test_db.sh            # 10 个文件，313 项断言
 
 # 接口测试：每个测试文件开始时自动重建 labreserve_test
-scripts/test_api.sh                                     # 6 个文件，61 个用例
+scripts/test_api.sh                                     # 6 个文件，62 个用例
 
 # 并发一致性测试（结果写入 docs/test-results/concurrency.txt）
 cd server && PGDATABASE=labreserve_test npx tsx bench/concurrency.ts

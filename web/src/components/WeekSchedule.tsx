@@ -1,6 +1,7 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Alert, Button, Space, Spin, Tooltip } from 'antd';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAsync } from '../hooks';
 import { get } from '../api';
 import { RES_STATUS, WEEKDAY } from '../constants';
 import { dayAt, minutesText, now, toMinutes, tz, type Dayjs } from '../time';
@@ -56,9 +57,16 @@ interface Sel {
 
 export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, onOpenMine }: Props) {
   const [weekStart, setWeekStart] = useState(() => now().startOf('isoWeek').format('YYYY-MM-DD'));
-  const [data, setData] = useState<{ items: ScheduleItem[]; downtimes: Downtime[]; openHours: OpenHour[] }>();
-  const [loading, setLoading] = useState(false);
+  const { data: response, loading, error, reload } = useAsync(async () => ({
+    deviceId: device.device_id,
+    weekStart,
+    schedule: await get<{ items: ScheduleItem[]; downtimes: Downtime[]; openHours: OpenHour[] }>(
+      `/api/devices/${device.device_id}/schedule`, { from: weekStart, days: 7 },
+    ),
+  }), [device.device_id, weekStart, reloadKey]);
+  const data = response?.weekStart === weekStart && response.deviceId === device.device_id ? response.schedule : undefined;
   const [sel, setSelState] = useState<Sel | null>(null);
+  const [hover, setHover] = useState<Sel | null>(null);
   const selRef = useRef<Sel | null>(null);
   const setSel = (s: Sel | null) => {
     selRef.current = s;
@@ -67,18 +75,10 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
   const [, setTick] = useState(0);
   const colsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setData(await get(`/api/devices/${device.device_id}/schedule`, { from: weekStart, days: 7 }));
-    } finally {
-      setLoading(false);
-    }
-  }, [device.device_id, weekStart]);
-
   useEffect(() => {
-    void load();
-  }, [load, reloadKey]);
+    setHover(null);
+    setSel(null);
+  }, [weekStart, device.device_id, reloadKey]);
 
   // 每分钟刷新一次"当前时间"红线
   useEffect(() => {
@@ -137,7 +137,7 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
     if (!h) return '当天不开放';
     if (s.start < h.open || s.end > h.close) return `开放时间 ${minutesText(h.open)}–${minutesText(h.close)}`;
     if (!at(s.day, s.start).isAfter(now())) return '不能选择已过去的时间';
-    if (at(s.day, s.start).isAfter(lastDay.add(1, 'day'))) return `最多提前 ${device.max_advance_days} 天`;
+    if (at(s.day, s.start).isAfter(now().add(device.max_advance_days, 'day'))) return `最多提前 ${device.max_advance_days} 天`;
     const len = s.end - s.start;
     if (len < device.min_slot_min) return `至少 ${device.min_slot_min} 分钟`;
     if (len > device.max_slot_min) return `最多 ${device.max_slot_min} 分钟`;
@@ -156,7 +156,8 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
   };
 
   const onMouseDown = (day: number, e: React.MouseEvent) => {
-    if (disabled || e.button !== 0 || !hoursByDay.get(day + 1)) return;
+    setHover(null);
+    if (!device.qualified || disabled || e.button !== 0 || !hoursByDay.get(day + 1)) return;
     const m = Math.floor(minuteAt(day, e.clientY) / step) * step;
     const end = Math.min(m + Math.max(device.min_slot_min, step), rangeEnd);
     setSel({ day, anchor: m, start: m, end });
@@ -196,6 +197,8 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
   const hourMarks: number[] = [];
   for (let m = rangeStart; m <= rangeEnd; m += 30) hourMarks.push(m);
 
+  const preview = !sel && hover;
+  const previewError = preview && check(preview);
   const selErr = sel ? check(sel) : null;
   const todayIdx = days.findIndex((d) => d.isSame(t0, 'day'));
   const nowMin = t0.diff(t0.startOf('day'), 'minute');
@@ -220,6 +223,7 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
           <span><i className="closed" />不开放</span>
         </div>
       </div>
+      {error && <Alert type="error" showIcon message="排期加载失败" action={<Button onClick={reload}>重试</Button>} />}
       {disabled && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message="设备当前不可预约，排期仅供查看" />}
       {!disabled && !device.qualified && (
         <Alert type="info" showIcon style={{ marginBottom: 12 }} message="你还没有这台设备要求的操作资质，可以查看排期，但无法预约。请先到“操作资质”申请。" />
@@ -248,6 +252,17 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
               className={`ws-col ${!h || disabled ? 'closed-day' : ''}`}
               style={{ height }}
               onMouseDown={(e) => onMouseDown(i, e)}
+              onMouseLeave={() => setHover(null)}
+              onMouseMove={(event) => {
+                if (sel || disabled || !device.qualified || !h || (event.target as Element).closest('.ws-block')) {
+                  setHover(null);
+                  return;
+                }
+                const start = Math.floor(minuteAt(i, event.clientY) / step) * step;
+                if (hover?.day !== i || hover.start !== start) {
+                  setHover({ day: i, anchor: start, start, end: start + device.min_slot_min });
+                }
+              }}
             >
               {hourMarks.map((m) => (
                 <div key={m} className={`ws-line ${m % 60 ? 'half' : ''}`} style={{ top: y(m) }} />
@@ -285,7 +300,7 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
                     {it.user_name && <div>预约人：{it.user_name}</div>}
                     {it.purpose && <div>用途：{it.purpose}</div>}
                     {it.waiting > 0 && <div>{it.waiting} 人候补中</div>}
-                    {!it.mine && ACTIVE.has(it.status) && !disabled && <div style={{ opacity: 0.8 }}>点击可加入候补</div>}
+                    {!it.mine && ACTIVE.has(it.status) && device.qualified && !disabled && <div style={{ opacity: 0.8 }}>点击可加入候补</div>}
                   </div>
                 );
                 return (
@@ -296,7 +311,7 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
                       onMouseDown={(e) => e.stopPropagation()}
                       onClick={() => {
                         if (it.mine) onOpenMine(it.res_id);
-                        else if (ACTIVE.has(it.status) && !disabled && tz(it.start_at).isAfter(now())) onWaitlist(it);
+                        else if (ACTIVE.has(it.status) && device.qualified && !disabled && tz(it.start_at).isAfter(now())) onWaitlist(it);
                       }}
                     >
                       <div className="t">{tz(it.start_at).format('HH:mm')}–{tz(it.end_at).format('HH:mm')}</div>
@@ -306,6 +321,12 @@ export default function WeekSchedule({ device, reloadKey, onSelect, onWaitlist, 
                   </Tooltip>
                 );
               })}
+              {preview && preview.day === i && (
+                <div className={`ws-preview ${previewError ? 'bad' : ''}`}
+                  style={{ top: y(preview.start), height: Math.max(24, device.min_slot_min * PX_PER_MIN - 2) }}>
+                  {previewError || `${minutesText(preview.start)}–${minutesText(preview.end)}`}
+                </div>
+              )}
               {sel && sel.day === i && (
                 <div className={`ws-sel ${selErr ? 'bad' : ''}`} style={{ top: y(sel.start), height: (sel.end - sel.start) * PX_PER_MIN - 2 }}>
                   {minutesText(sel.start)}–{minutesText(sel.end)}

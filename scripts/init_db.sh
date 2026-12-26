@@ -12,7 +12,7 @@ PSQL=(psql -X -v ON_ERROR_STOP=1 -q)
 echo "重建 public 模式 ..."
 "${PSQL[@]}" -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
 for f in database/01_schema.sql database/02_functions.sql database/03_triggers.sql \
-         database/04_views.sql database/05_indexes.sql database/06_reference_data.sql; do
+         database/04_views.sql database/05_indexes.sql database/06_reference_data.sql database/11_slot_recommendations.sql; do
     echo "执行 $f"
     "${PSQL[@]}" -f "$f"
 done

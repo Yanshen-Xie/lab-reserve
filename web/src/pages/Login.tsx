@@ -3,7 +3,7 @@ import { App, Button, Divider, Form, Input } from 'antd';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
-import InstrumentArt from '../components/InstrumentArt';
+import DiffractionField from '../components/DiffractionField';
 
 const DEMO = [
   { account: '24310101', label: '学生', name: '张一鸣 · 材料学院' },
@@ -44,8 +44,8 @@ export default function Login() {
         <div className="login-story">
           <div className="eyebrow">LABORATORY INSTRUMENT RESERVATION</div>
           <h1>高校实验室<br />精密设备预约系统</h1>
-          <p>仪器开放共享，让实验安排井然有序。</p>
-          <div className="login-instrument"><div className="instrument-annotation">精密表征<span>PRECISION & RESEARCH</span></div><InstrumentArt /><span className="instrument-number">01 / INSTRUMENTS</span></div>
+          <p>查询设备资质、开放时段与候补进度。</p>
+          <DiffractionField />
           <div className="login-process"><span><b>01</b> 资质准入</span><span><b>02</b> 时段预约</span><span><b>03</b> 规范使用</span></div>
         </div>
         <div className="login-art-footer"><span>开放共享 · 服务科研</span><span>精仪约</span></div>

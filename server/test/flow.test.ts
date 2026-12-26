@@ -22,6 +22,20 @@ describe('预约、冲突、候补与顺延', () => {
   let r1: number;
   let offerId: number;
 
+  it('推荐只读、校验时长和设备，返回本人可用的对齐时段', async () => {
+    const path = `/api/devices/${sem}/recommendations`;
+    expect((await env.anon.get(path + '?minutes=60')).status).toBe(401);
+    expect((await u1.get(path + '?minutes=61')).status).toBe(400);
+    expect((await u1.get('/api/devices/999999/recommendations?minutes=60')).status).toBe(404);
+    const slots = await u1.get(path + '?minutes=120');
+    expect(slots.status).toBe(200);
+    expect(slots.body).toHaveLength(3);
+    expect(Date.parse(slots.body[0].start_at)).toBe(Date.parse(ts(0, '08:30')));
+    expect(Date.parse(slots.body[0].end_at)).toBe(Date.parse(ts(0, '10:30')));
+    expect(slots.body[0].lost_minutes).toBe(0);
+    expect((await u1.get('/api/reservations/mine')).body.items).toHaveLength(0);
+  });
+
   it('张一鸣预约周二 10–12 点，自动确认', async () => {
     const r = await u1.post('/api/reservations', { deviceId: sem, start: ts(1, '10:00'), end: ts(1, '12:00'), purpose: '纳米线形貌' });
     expect(r.status).toBe(201);
