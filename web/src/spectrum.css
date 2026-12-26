@@ -17,7 +17,7 @@
   background: linear-gradient(110deg, #ffffffed 40%,#effafbed,#f4f5ffed);
   backdrop-filter: blur(16px);
 }
-.app-content { background: radial-gradient(70% 390px at 85% -110px,#c5e8f8aa,transparent); }
+
 .page-header h1, .detail-heading h1, .login-card h2, .device-name { color: #102d49; }
 .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-background-ghost) {
   background-image: var(--action);
@@ -66,7 +66,7 @@
   }
 }
 .login-process { color: #edfffd; }
-.login-form-side { background: radial-gradient(ellipse 84% 50% at 96% 0,#e1eaff,transparent),linear-gradient(147deg,#fff 51%,#e5faf7); }
+
 .login-card .demo-account { border-radius: 12px; border-color: #d7e5ee; background: #ffffffb8; }
 .login-card .ant-btn-primary { font-size: 16px; letter-spacing: 3px; }
 .app-content :is(.ant-card, .device-card, .device-detail-hero, .stat-grid, .catalog-filter, .suggestions) {
@@ -137,3 +137,78 @@
 @media (forced-colors: active) {
   .login-story h1, .booking-entry-main h2 { color: CanvasText; }
 }
+
+.login-form-side, .workspace.ant-layout {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 55% 63% at 107% 0, #958afc 0%, transparent 79%),
+    radial-gradient(ellipse 48% 44% at 95% 100%, #39d7ca 0%, transparent 90%),
+    radial-gradient(ellipse 66% 48% at 0 0, #9ff2df, transparent 96%),
+    linear-gradient(135deg,#dbfdff,#a8d9ff 60%,#a1f2ed);
+}
+.spectrum-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.workspace.ant-layout {
+  background:
+    radial-gradient(ellipse 54% 410px at 102% 0,#adadfc,transparent),
+    radial-gradient(ellipse 42% 58% at 100% 94%,#8de5e3,transparent),
+    radial-gradient(ellipse 65% 490px at 13% 0,#cbf6ec,transparent),
+    linear-gradient(120deg,#f3f7fd 30%,#d0e8ff 84%);
+  background-attachment: fixed;
+}
+.workspace .spectrum-field {
+  position: fixed;
+  mask-image: linear-gradient(105deg,transparent 35%,#000 80%);
+}
+.workspace .date-label, .workspace .page-extra {
+  color: #123752;
+  border-radius: 12px;
+  padding: 7px 12px;
+  background: #ffffffba;
+  backdrop-filter: blur(10px);
+}
+.workspace .page-desc, .app-footer { color: #304b60; }
+.login-form-side { padding: clamp(20px,3vw,48px); }
+.login-card {
+  width: 474px;
+  padding: 34px;
+  border-radius: 26px;
+  border: 1px solid #ffffffdf;
+  background: linear-gradient(130deg,#fffffff5,#f9fcffdc);
+  box-shadow: 0 28px 72px -22px #18468055, inset 0 0 20px #fff9;
+  backdrop-filter: blur(17px);
+}
+.login-card .ant-form-item-label label, .demo-account > span > span { color: #405c73; }
+.login-card .login-course { padding-top: 20px; }
+.login-card .login-form-desc { margin-bottom: 20px; }
+.login-card .ant-divider { margin-block: 21px 15px; }
+@media(max-height:850px) and (min-width:768px) {
+  .login-card { padding: 20px 30px; }
+  .login-card .ant-form-item { margin-bottom: 13px; }
+  .login-art { padding-block: 24px; }
+  .login-form-side { padding-block: 16px; }
+  .login-card .login-course { padding-top: 9px; }
+  .login-card .ant-divider { margin-block: 15px 10px; }
+}
+@media(max-width:767px) {
+  .login-form-side { padding: 38px 16px; align-items: center; }
+  .login-card { padding: 24px 18px; }
+  .login-mobile-brand { margin-bottom: 20px; }
+  .login-card .demo-account { padding: 9px; }
+  .workspace .page-extra { padding: 4px; }
+  .workspace .spectrum-field { opacity: .6; }
+}
+
+.workspace .ant-card > .ant-card-head {
+  background: linear-gradient(104deg,#fff 22%,#f0fcfc 70%,#e9efff);
+  border-color: #e2ebf4;
+}
+.workspace .ant-empty { background: radial-gradient(ellipse farthest-side at 50% 52%,#ebf8fd,transparent); }
+.login-card .ant-input-affix-wrapper { border-color: #cbdae8; }

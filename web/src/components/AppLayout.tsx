@@ -1,3 +1,4 @@
+import SpectrumField from './SpectrumField';
 import {
   AppstoreOutlined, AuditOutlined, DatabaseOutlined, BarChartOutlined, CalendarOutlined, ClockCircleOutlined, DashboardOutlined,
   ExperimentOutlined, KeyOutlined, LogoutOutlined, SafetyCertificateOutlined, SettingOutlined, SolutionOutlined,
@@ -97,7 +98,8 @@ export default function AppLayout() {
       <Drawer className="mobile-nav" placement="left" width={264} open={mobileOpen} onClose={() => setMobileOpen(false)} closable={false} styles={{ body: { padding: 0, background: '#123e32' } }}>
         {navigation}
       </Drawer>
-      <Layout style={{ minWidth: 0 }}>
+      <Layout className="workspace" style={{ minWidth: 0 }}>
+        <SpectrumField />
         <Header className="app-header">
           <div className="header-left">
             <Button type="text" className="nav-toggle" aria-label={screens.lg ? (collapsed ? '展开导航' : '收起导航') : '打开导航'} icon={collapsed || !screens.lg ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />} onClick={() => screens.lg ? setCollapsed(!collapsed) : setMobileOpen(true)} />

@@ -1,3 +1,4 @@
+import SpectrumField from '../components/SpectrumField';
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { App, Button, Divider, Form, Input } from 'antd';
 import { useState } from 'react';
@@ -51,6 +52,7 @@ export default function Login() {
         <div className="login-art-footer"><span>开放共享 · 服务科研</span><span>精仪约</span></div>
       </div>
       <div className="login-form-side">
+        <SpectrumField login />
         <div className="login-card">
           <div className="login-mobile-brand"><img src="/sysu-emblem.png" alt="中山大学校徽" /><span>精仪约</span></div>
           <span className="eyebrow">欢迎使用精仪约</span>
