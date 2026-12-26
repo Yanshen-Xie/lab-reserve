@@ -1,0 +1,116 @@
+.pointer-motion {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 300px;
+  height: 300px;
+  z-index: 3000;
+  pointer-events: none;
+}
+
+@keyframes enter-panel {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes scan-instrument {
+  from { transform: translateY(-6px); opacity: 0; }
+  22%, 74% { opacity: 1; }
+  to { transform: translateY(170px); opacity: 0; }
+}
+@keyframes slot-open {
+  from { opacity: 0; transform: scaleY(.65); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+@keyframes trace {
+  from { stroke-dasharray: 0 600; }
+  to { stroke-dasharray: 600 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-content > .page-header, .login-story, .login-card, .device-detail-hero,
+  .app-content > .ant-card, .booking-entry, .ant-tabs-tabpane-active, .suggestions {
+    animation: enter-panel .42s cubic-bezier(.18,.76,.24,1) backwards;
+  }
+  .device-grid > .device-card, .suggestions-list button, .ant-drawer-body .ant-timeline-item {
+    animation: enter-panel .39s cubic-bezier(.18,.76,.24,1) backwards;
+  }
+  .device-grid > :nth-child(2), .suggestions-list button:nth-child(2), .ant-timeline-item:nth-child(2) { animation-delay: 65ms; }
+  .device-grid > :nth-child(3), .suggestions-list button:nth-child(3), .ant-timeline-item:nth-child(3) { animation-delay: 130ms; }
+  .device-grid > :nth-child(n+4), .ant-timeline-item:nth-child(n+4) { animation-delay: 195ms; }
+  .ws .ws-preview, .ws .ws-sel { animation: slot-open .17s ease-out; transform-origin: top; }
+  .ws .ws-preview { transition: top .12s ease-out, background .18s; }
+  .ws .ws-sel { transition: height 85ms ease-out, top 85ms ease-out; }
+  .ws .ws-sel:not(.bad) { background: #b9f1d9dc; border: 2px solid #14896e; box-shadow: 0 6px 18px #095b4528; }
+  .detail-illustration .instrument-art path { animation: trace 1.25s ease-out; }
+  .ant-btn:not(:disabled):active, .demo-account:active, .suggestions-list button:active { scale: .97; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.app-sider, .mobile-nav) .ant-menu-item :is(.ant-menu-title-content, .anticon),
+  .stat-card .stat-icon, .demo-account .anticon, .suggestions-list .anticon,
+  .entry-links .anticon, .device-card-action .anticon, .ant-btn .ant-btn-icon,
+  .user-chip .user-caret, .brand img {
+    transition: transform .32s cubic-bezier(.18,.88,.25,1.35), color .2s;
+  }
+  .app-sider .ant-menu-item:hover .ant-menu-title-content { transform: translateX(6px); }
+  .app-sider .ant-menu-item:hover .anticon, .stat-card:hover .stat-icon, .brand:hover img {
+    transform: scale(1.14) rotate(-6deg);
+  }
+  .app-sider .ant-menu-item:hover {
+    background-image: radial-gradient(ellipse at calc((var(--mx, 0) + .5)*100%) 50%, #91f8cf36, transparent 74%);
+  }
+  .user-chip:hover .user-caret { transform: rotate(-180deg); }
+  .ant-btn:not(:disabled):hover .ant-btn-icon {
+    transform: translate(calc(var(--mx, 0)*7px), calc(var(--my, 0)*6px)) scale(1.1);
+  }
+  .ant-btn-primary:not(:disabled):hover { box-shadow: 0 5px 16px #08684c33; }
+  .category-tabs button:not(.active)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: #239d7f;
+    transform: scaleX(0);
+    transition: transform .25s;
+  }
+  .category-tabs button:hover::after { transform: scaleX(1); }
+  .app-content .device-card, .login-card .demo-account, .app-content .cert-card {
+    transition: transform .32s cubic-bezier(.19,.8,.18,1), border-color .23s, box-shadow .3s;
+  }
+  .app-content .device-card:hover, .login-card .demo-account:hover, .app-content .cert-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 32px -12px #074d3e42;
+    border-color: #4aab90;
+  }
+  .detail-illustration { overflow: hidden; }
+  .device-visual, .detail-illustration {
+    background-image: radial-gradient(circle at calc((var(--mx, 0) + .5)*100%) calc((var(--my, 0) + .5)*100%), #f8fff9, transparent 62%);
+  }
+  .device-card .instrument-art, .detail-illustration .instrument-art {
+    transition: transform .33s ease-out, color .3s, filter .3s;
+  }
+  .device-card:hover .instrument-art, .detail-illustration:hover .instrument-art {
+    transform: perspective(620px) rotateX(calc(var(--my, 0)*-19deg)) rotateY(calc(var(--mx, 0)*22deg))
+      translate(calc(var(--mx, 0)*18px),calc(var(--my, 0)*9px)) scale(1.08);
+    color: #146d57;
+    filter: drop-shadow(0 9px 6px #15533d25);
+  }
+  .device-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0 8% auto;
+    height: 2px;
+    box-shadow: 0 0 18px #32c894;
+    background: linear-gradient(90deg, transparent, #10b18e, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .device-card:hover .device-visual::after { animation: scan-instrument .94s ease-in-out; }
+  .device-card .device-card-action { transition: background .24s, color .24s; }
+  .demo-account:hover .anticon, .entry-links button:hover .anticon:last-child, .device-card:hover .device-card-action .anticon,
+  .suggestions-list button:hover .anticon { transform: translateX(5px); }
+  .ant-table-row:hover > td:first-child { box-shadow: inset 3px 0 #25a485; }
+  .ant-table-row > td:first-child { transition: box-shadow .2s, background-color .18s; }
+  .ws .ws-col:hover { background: #f3fbf7; }
+  .ws .ws-block { transition: box-shadow .18s, transform .18s, filter .18s; }
+  .ws .ws-block:hover { transform: translateY(-2px); box-shadow: 0 6px 12px #17483026; }
+}
