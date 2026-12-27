@@ -1,0 +1,169 @@
+{
+  "mvcc": [
+    [
+      "READ COMMITTED",
+      0,
+      0,
+      1,
+      1
+    ],
+    [
+      "REPEATABLE READ",
+      1,
+      1,
+      1,
+      2
+    ]
+  ],
+  "wait": [
+    {
+      "slot": 12,
+      "action": "COMMIT",
+      "row": {
+        "locktype": "advisory",
+        "mode": "ExclusiveLock",
+        "classid": 2,
+        "objid": 2,
+        "granted": false,
+        "blocked_by_a": true
+      },
+      "result": "LR409",
+      "before": 2,
+      "after": 3
+    },
+    {
+      "slot": 13,
+      "action": "ROLLBACK",
+      "row": {
+        "locktype": "advisory",
+        "mode": "ExclusiveLock",
+        "classid": 2,
+        "objid": 2,
+        "granted": false,
+        "blocked_by_a": true
+      },
+      "result": "OK",
+      "before": 3,
+      "after": 4
+    }
+  ],
+  "tx": [
+    {
+      "approved": "5",
+      "offered": "0",
+      "cancelled": "0",
+      "waiting": "1",
+      "logs": "5",
+      "notes": "0"
+    },
+    {
+      "approved": "4",
+      "offered": "1",
+      "cancelled": "1",
+      "waiting": "0",
+      "logs": "7",
+      "notes": "1"
+    },
+    {
+      "approved": "5",
+      "offered": "0",
+      "cancelled": "0",
+      "waiting": "1",
+      "logs": "5",
+      "notes": "0"
+    },
+    {
+      "approved": "5",
+      "offered": "0",
+      "cancelled": "0",
+      "waiting": "1",
+      "logs": "5",
+      "notes": "0"
+    },
+    {
+      "approved": "4",
+      "offered": "1",
+      "cancelled": "1",
+      "waiting": "0",
+      "logs": "7",
+      "notes": "1"
+    }
+  ],
+  "catalog": [
+    {
+      "relkind": "S",
+      "n": 15
+    },
+    {
+      "relkind": "i",
+      "n": 65
+    },
+    {
+      "relkind": "m",
+      "n": 1
+    },
+    {
+      "relkind": "r",
+      "n": 23
+    },
+    {
+      "relkind": "v",
+      "n": 6
+    }
+  ],
+  "cons": [
+    {
+      "contype": "c",
+      "n": 39
+    },
+    {
+      "contype": "f",
+      "n": 36
+    },
+    {
+      "contype": "p",
+      "n": 23
+    },
+    {
+      "contype": "u",
+      "n": 12
+    },
+    {
+      "contype": "x",
+      "n": 4
+    }
+  ],
+  "indexes": [
+    {
+      "amname": "btree",
+      "n": 57,
+      "partial": 11,
+      "expr": 4
+    },
+    {
+      "amname": "gin",
+      "n": 2,
+      "partial": 0,
+      "expr": 0
+    },
+    {
+      "amname": "gist",
+      "n": 6,
+      "partial": 4,
+      "expr": 0
+    }
+  ],
+  "triggers": "13",
+  "fn": [
+    {
+      "prokind": "f",
+      "n": "56",
+      "definer": "34"
+    },
+    {
+      "prokind": "p",
+      "n": "1",
+      "definer": "1"
+    }
+  ]
+}

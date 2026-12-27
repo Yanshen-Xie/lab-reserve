@@ -2,6 +2,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { Button, Card, Col, Row, Segmented, Table, Tag } from 'antd';
 import { useMemo, useState } from 'react';
 import { get } from '../../api';
+import { useAuth } from '../../auth';
 import Chart from '../../components/Chart';
 import PageHeader from '../../components/PageHeader';
 import { WEEKDAY } from '../../constants';
@@ -22,6 +23,7 @@ function exportCsv(name: string, header: string[], rows: (string | number | null
 }
 
 export default function Stats() {
+  const { isSys } = useAuth();
   const [days, setDays] = useState(30);
   const util = useAsync(() => get<any[]>('/api/stats/utilization'), []);
   const trend = useAsync(() => get<any[]>('/api/stats/trend', { days }), [days]);
@@ -89,7 +91,7 @@ export default function Stats() {
 
   return (
     <>
-      <PageHeader title="统计报表" desc="查看仪器利用率、预约趋势与实际机时。统计数据每 10 分钟更新。" />
+      <PageHeader title="统计报表" desc={isSys ? "全校实验室 · 利用率与预约趋势每 10 分钟更新，机时排行按近 30 天统计。" : "所负责的实验室 · 利用率与预约趋势每 10 分钟更新，机时排行按近 30 天统计。"} />
       <Card title="预约趋势" style={{ marginBottom: 16 }}
         extra={<Segmented size="small" value={days} onChange={(v) => setDays(v as number)} options={[{ value: 14, label: '14 天' }, { value: 30, label: '30 天' }, { value: 60, label: '60 天' }]} />}>
         <Chart option={trendOpt} height={300} />

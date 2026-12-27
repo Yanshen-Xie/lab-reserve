@@ -1,8 +1,8 @@
 # 精仪约 · 高校实验室精密设备预约系统
 
-数据库系统实验课程设计（选题二）。设计思路、当前进展、待办和协作方式见 [docs/项目总览与进展.md](docs/项目总览与进展.md)。系统管理高校昂贵实验设备的预约：设备信息库、按操作证等级的资质准入、时段冲突检测、预约状态流转、取消后的候补顺延、签到签退、违规记录与自动暂停、统计报表。
+数据库系统实验课程设计（选题二）。设计思路、技术栈与调试记录见 [docs/项目总览与进展.md](docs/项目总览与进展.md)。系统管理高校昂贵实验设备的预约：设备信息库、按操作证等级的资质准入、时段冲突检测、预约状态流转、取消后的候补顺延、签到签退、违规记录与自动暂停、统计报表。
 
-- 数据库：PostgreSQL 16（业务规则主要用存储过程、触发器、排他约束实现）
+- 数据库：PostgreSQL 16（业务规则主要用存储函数、触发器和排他约束实现，存储过程负责刷新统计）
 - 后端：Node.js 20 + Fastify + node-postgres，TypeScript
 - 前端：React 18 + Ant Design 5 + ECharts，Vite 构建
 
@@ -42,7 +42,7 @@ database/
   migrations/              保留现有数据的版本升级脚本
   perf/gen_bulk.sql        性能测试用的约 100 万条预约
 server/
-  src/                     后端源码（routes/ 下 10 个路由模块，67 个接口）
+  src/                     后端源码（routes/ 下 10 个路由模块，67 个常规接口，另有测试时钟接口）
   test/                    接口及升级测试（vitest，63 个用例，含跨业务并发、隐私审计与数据保留）
   bench/concurrency.ts     并发一致性测试（6 个实验，含对照组）
   bench/perf.ts            索引与查询优化对比
@@ -67,11 +67,13 @@ conda create -p ./env -c conda-forge postgresql=16 nodejs=20
 export PATH=$PWD/env/bin:$PATH
 ```
 
+解压后从 lab-reserve 目录运行命令。Linux 下若解压工具未保留执行权限，先运行 `chmod +x scripts/*.sh`。Windows 使用 Git Bash，将 PostgreSQL 的 bin 目录加入 PATH，并将数据库程序和数据目录放在纯英文路径。若当前目录含中文，请将下一步的 pgdata 及日志路径统一换成纯英文绝对路径。下方初始化命令用于新建本机演示实例，已有实例从创建项目账号开始。示例密码用于本机演示，部署时请设置独立密码并同步更新连接配置。
+
 ### 2. 创建数据库
 
 ```bash
 # 若还没有数据库实例，先初始化一个（端口可自选）
-initdb -D pgdata -U postgres -E UTF8 --locale=C.UTF-8
+initdb -D pgdata -U postgres -E UTF8 --no-locale -A scram-sha-256 -W
 pg_ctl -D pgdata -o "-p 55432 -c timezone=Asia/Shanghai -c max_connections=160" -l pgdata/server.log start
 
 # 用超级用户建项目账号和库（btree_gist 等扩展是受信任扩展，库的所有者即可创建）
@@ -84,7 +86,10 @@ psql -p 55432 -U postgres -v app_password=labres_app_2026 -f database/00_roles.s
 
 ### 3. 建表并导入演示数据
 
+初始化脚本会重建目标库的 public 模式。请使用独立的空库，确认连接参数后执行。已有业务库请使用下文的升级步骤。
+
 ```bash
+export PGCLIENTENCODING=UTF8
 export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=labres PGPASSWORD=labres_dev_2026 PGDATABASE=labreserve
 scripts/init_db.sh --demo      # 结构 + 基础数据 + 演示数据 + 模拟 6 周历史（约 20 秒）
 ```
@@ -126,11 +131,29 @@ psql -X -v ON_ERROR_STOP=1 -f database/11_slot_recommendations.sql
 | 教师 | T1001–T1004 | |
 | 学生 | 24310101 等 20 个 | 24310101 张一鸣持有电镜 2 级、射线 1 级证；模拟历史会让几名爽约较多的学生进入暂停期（见“暂停记录”页） |
 
+## 只读验收
+
+按第 3 步导出连接变量后，可以直接核对[复测结果](docs/test-results/提交复测.md)。先在页面完成预约、取消、候补确认与签到签退，再运行以下查询。前几组结果依次展示对象数量、最新预约、候补来源和状态日志。末行依次统计重叠占用、同机多人使用、候补关联偏差、违规责任人偏差和当前状态与末条日志的差异，预期均为 0。查询在同一个只读事务内完成。
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -d labreserve -f docs/验收查询.sql
+# 以管理员为单位，独立核对报表、导出设备范围和机时排序
+psql -X -v ON_ERROR_STOP=1 -d labreserve -f docs/报表范围.sql
+```
+
+报告第 4、7、8 章的[专项实验脚本与复现步骤](scripts/report/README.md)分别覆盖逐格枚举、事务隔离与锁等待、六类参数化查询。
+
 ## 测试与复现
+
+使用第 2 步的 labreserve_test 专用库。全套测试将 TEST_PGDATABASE 设为 labreserve_test。接口测试与应用共用 server/.env 的受限账号配置，外部同名环境变量优先。更换应用账号密码时，请同步更新 server/.env 并核对当前终端的连接变量。两个子项目均需完成 npm ci，运行启动脚本时会自动安装。请保留第 3 步的库所有者连接变量和后端 server/.env 配置。测试会重建测试库中的 public 模式并更新 docs/test-results 下的输出。百连接实验建议将 max_connections 设为 160 或更高。
 
 ```bash
 # 一次跑完数据库层、接口、并发测试，详细输出写入 docs/test-results/；加 --perf 另外重建性能库并做索引对比和接口压测
-scripts/test_all.sh [--perf]
+scripts/test_all.sh
+
+# 可选性能实验，首次使用时另建专用库
+PGPASSWORD= psql -p 55432 -U postgres -d postgres -W -c "CREATE DATABASE labreserve_perf OWNER labres"
+scripts/test_all.sh --perf
 ```
 
 也可以分别运行：
@@ -144,13 +167,13 @@ PGDATABASE=labreserve_test scripts/test_db.sh            # 10 个文件，313 �
 scripts/test_api.sh                                     # 6 个文件，63 个用例
 
 # 并发一致性测试（结果写入 docs/test-results/concurrency.txt）
-cd server && PGDATABASE=labreserve_test npx tsx bench/concurrency.ts
+(cd server && TEST_PGDATABASE=labreserve_test npx tsx bench/concurrency.ts)
 
 # 索引与查询优化对比（需要单独的库，结果写入 docs/test-results/performance.md）
 PGDATABASE=labreserve_perf scripts/init_db.sh --seed
-PGDATABASE=labreserve_perf psql -f database/perf/gen_bulk.sql
-cd server && PGDATABASE=labreserve_perf npx tsx bench/perf.ts
-cd server && PGDATABASE=labreserve_perf npx tsx bench/http_load.ts
+PGDATABASE=labreserve_perf psql -X -1 -v ON_ERROR_STOP=1 -f database/perf/gen_bulk.sql
+(cd server && PGDATABASE=labreserve_perf npx tsx bench/perf.ts)
+(cd server && PGDATABASE=labreserve_perf npx tsx bench/http_load.ts)
 
 # 重新生成数据字典
 scripts/gen_dict.sh
@@ -160,7 +183,7 @@ scripts/gen_dict.sh
 
 并发脚本峰值使用109个控制与业务连接，测试实例需为这些连接及保留连接留出容量，以上启动示例使用160。脚本启动时检查连接数，业务不变量失败时返回非零退出码。新增加的跨业务场景见`database/tests/t09_consistency.sql`、`server/test/consistency.test.ts`；升级及回滚保护见`server/test/migration.test.ts`。
 
-2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的性能、升级与界面检查见[本次验证](docs/test-results/20261208验证.md)；2026年12月26日新增时段推荐与顺延日志隐私保护后，在实验室服务器上用 `scripts/test_all.sh` 复测全部测试（313 项数据库断言、63 个接口用例、6 组并发实验全部通过），最新输出见 `docs/test-results/`。课程设计报告已完成，演示视频单独交付。
+2026年12月8日在PostgreSQL 16.16、Node.js 20.20.2上的性能、升级与界面检查见[本次验证](docs/test-results/20261208验证.md)；2026年12月26日新增时段推荐与顺延日志隐私保护后，在实验室服务器上用 `scripts/test_all.sh` 复测全部测试（313 项数据库断言、63 个接口用例、6 组并发实验全部通过），输出见 `docs/test-results/`。12 月 27 日的独立复测及双账号回查见[提交复测](docs/test-results/提交复测.md)。
 
 ## 主要设计
 
@@ -169,6 +192,6 @@ scripts/gen_dict.sh
 - **实际交接**：预约区间可以首尾相接，`in_use`的部分唯一索引另行保证一台设备至多一名实际使用者；前人签退后下一位才能签到，签到时重查当前资质。
 - **候补顺延**：时段被释放（取消、驳回、待审批失效、爽约、提前签退、名额超时）时，按排队先后把整段空闲且满足资质、配额的候补转为待确认预约。满额候补保留排队，定时任务在配额释放后重试；名额结束时触发器同步关闭候补记录；顺延日志对候补本人隐藏原操作人身份，保留设备管理方审计权限。
 - **信用与暂停**：违规表上的触发器重新计算 90 天内的违规分，达到 6 分自动生成暂停记录；暂停记录上的触发器撤销暂停期内的预约。申诉成功使分数回落时自动解除。
-- **最小权限**：后端使用的 labres_app 对业务表只有查询权限，预约、候补、违规、证书、日志只能经存储过程修改；设备状态列用列级权限排除，只能经 sp_set_device_status 修改。
+- **最小权限**：后端使用的 labres_app 对业务表只有查询权限，预约、候补、违规、证书和日志经业务函数及触发器修改；设备状态列用列级权限排除，只能经 sp_set_device_status 修改。
 - **并发控制**：普通预约先共享取得事务协调锁，再取用户锁、设备锁，最后校验并写入；不同用户在不同设备上的预约可并行。递补、资格变更、设备变更和定时批次排他取得协调锁，保护跨用户、跨设备的一致性。定时批次互斥，内部使用行锁及`SKIP LOCKED`；后端重试死锁与序列化失败。
 - **规则更新**：设备的资质要求、开放时间和预约规则立即生效，在修改事务中复核未来预约和候补，撤销不符合规则的记录并通知，设备规则变化不记用户违规。证书吊销会撤回旧待审申请，重新申请从初级开始。

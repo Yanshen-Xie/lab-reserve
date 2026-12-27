@@ -1,0 +1,38 @@
+BEGIN
+ base_tables | indexes | views | materialized_views | triggers
+-------------+---------+-------+--------------------+----------
+          23 |      65 |     6 |                  1 |       13
+(1 row)
+
+ contype | constraint_count
+---------+------------------
+ c       |               39
+ f       |               36
+ p       |               23
+ u       |               12
+ x       |                4
+(5 rows)
+
+  status   | reservations | from_waitlist
+-----------+--------------+---------------
+ completed |            1 |             1
+ cancelled |            1 |             0
+(2 rows)
+
+ res_id | device_id |                       period                        |  status   | wait_id | queue_status |      check_in_at       |      check_out_at      | actual_minutes
+--------+-----------+-----------------------------------------------------+-----------+---------+--------------+------------------------+------------------------+----------------
+      3 |         2 | ["2027-01-05 10:00:00+08","2027-01-05 12:00:00+08") | completed |       1 | accepted     | 2027-01-05 09:50:00+08 | 2027-01-05 11:00:00+08 |           70.0
+      1 |         2 | ["2027-01-05 10:00:00+08","2027-01-05 12:00:00+08") | cancelled |         |              |                        |                        |
+(2 rows)
+
+ res_id |                transitions
+--------+--------------------------------------------
+      3 | offered -> approved -> in_use -> completed
+(1 row)
+
+ overlap_pairs | duplicate_in_use | waitlist_mismatch | violation_mismatch | log_mismatch
+---------------+------------------+-------------------+--------------------+--------------
+             0 |                0 |                 0 |                  0 |            0
+(1 row)
+
+ROLLBACK

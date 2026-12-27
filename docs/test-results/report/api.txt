@@ -1,0 +1,24 @@
+RUN  v2.1.9 lab-reserve/server
+
+ ✓ test/flow.test.ts (14 tests) 6241ms
+   ✓ 预约、冲突、候补与顺延 > 推荐只读、校验时长和设备，返回本人可用的对齐时段 362ms
+ ✓ test/auth_permission.test.ts (18 tests) 6375ms
+   ✓ 跨实验室越权（同为设备管理员） > 不能审批其他实验室设备的预约 339ms
+ ✓ test/consistency.test.ts (7 tests) 36901ms
+   ✓ 跨业务事务一致性 > 维护先取得事务锁时，等待中的预约重新检查设备状态 4555ms
+   ✓ 跨业务事务一致性 > 预约先提交时，随后维护会撤销已创建预约 4471ms
+   ✓ 跨业务事务一致性 > 候补尚未提交时，取消等待其提交并正确递补 4601ms
+   ✓ 跨业务事务一致性 > 两台设备同时释放候补时，同一用户仍只有五个生效预约 4690ms
+   ✓ 跨业务事务一致性 > 相邻时段同时签到时，实际使用状态至多一条 4682ms
+   ✓ 跨业务事务一致性 > 批准升级与吊销并发时，最终证书保持吊销状态 4644ms
+   ✓ 跨业务事务一致性 > 管理员通过设备接口提高等级时，旧预约和候补同步结束且不记违规 4883ms
+ ✓ test/validation.test.ts (12 tests) 5393ms
+ ✓ test/admin_extra.test.ts (10 tests) 5683ms
+ ✓ test/migration.test.ts (2 tests) 18863ms
+   ✓ 保留数据的数据库升级 > 修复旧候补与申请记录，重复升级保持已有数据和日志 5312ms
+   ✓ 保留数据的数据库升级 > 同设备存在多条使用中记录时拒绝升级并保留原记录 4498ms
+
+ Test Files  6 passed (6)
+      Tests  63 passed (63)
+   Start at  12:59:39
+   Duration  88.69s (transform 514ms, setup 0ms, collect 6.35s, tests 79.46s, environment 3ms, prepare 1.15s)

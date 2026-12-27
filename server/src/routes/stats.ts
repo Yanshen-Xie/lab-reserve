@@ -26,8 +26,8 @@ export default async function statsRoutes(app: FastifyInstance) {
          (SELECT count(*) FROM reservation r JOIN my_dev USING (device_id) WHERE r.status = 'in_use')::int AS in_use_now,
          (SELECT count(*) FROM reservation r JOIN my_dev USING (device_id) WHERE r.status = 'pending')::int AS pending_reviews,
          (SELECT count(*) FROM cert_application WHERE status = 'pending')::int AS pending_certs,
-         (SELECT count(*) FROM violation v JOIN reservation r ON r.res_id = v.res_id JOIN my_dev USING (device_id)
-          WHERE v.status = 'appealing')::int AS appealing,
+         (SELECT count(*) FROM violation v LEFT JOIN reservation r ON r.res_id = v.res_id
+          WHERE v.status = 'appealing' AND ($2 OR r.device_id IN (SELECT device_id FROM my_dev)))::int AS appealing,
          (SELECT count(*) FROM user_suspension WHERE lifted_at IS NULL AND period @> fn_now())::int AS active_suspensions,
          (SELECT round(avg(use_rate), 1) FROM v_device_utilization_30d u JOIN my_dev USING (device_id)) AS avg_use_rate`,
       [uid, all],
@@ -62,24 +62,51 @@ export default async function statsRoutes(app: FastifyInstance) {
     );
   });
 
-  app.get('/api/stats/heatmap', async () => query('SELECT weekday, hour, busy_hours FROM v_usage_heatmap ORDER BY 1, 2'));
+  app.get('/api/stats/heatmap', async (req) => {
+    if (req.user.role === 'sys_admin') {
+      return query('SELECT weekday, hour, busy_hours FROM v_usage_heatmap ORDER BY 1, 2');
+    }
+    // 每个时段先按设备归属筛选，再按全校视图的粒度统计。
+    return query(
+      `SELECT extract(isodow FROM h AT TIME ZONE fn_tz())::int AS weekday,
+              extract(hour FROM h AT TIME ZONE fn_tz())::int AS hour,
+              count(*)::int AS busy_hours
+       FROM reservation r JOIN device d ON d.device_id = r.device_id
+       JOIN lab l ON l.lab_id = d.lab_id
+       CROSS JOIN LATERAL generate_series(lower(r.period), upper(r.period) - interval '1 minute', interval '1 hour') h
+       WHERE l.manager_id = $1 AND r.status IN ('approved', 'in_use', 'completed')
+         AND lower(r.period) >= fn_now() - interval '90 days' AND lower(r.period) < fn_now()
+       GROUP BY 1, 2 ORDER BY 1, 2`,
+      [req.user.user_id],
+    );
+  });
 
-  app.get('/api/stats/violations', async () =>
+  app.get('/api/stats/violations', async (req) =>
     query(
-      `SELECT t.code, t.name, count(v.vio_id)::int AS n, COALESCE(sum(v.points), 0)::int AS points
-       FROM violation_type t LEFT JOIN violation v ON v.vio_type = t.code AND v.status <> 'revoked'
-            AND v.created_at > fn_now() - make_interval(days => fn_param_int('violation_window_days'))
-       GROUP BY t.code, t.name ORDER BY n DESC`,
+      `WITH visible AS (
+         SELECT v.vio_id, v.vio_type, v.points
+         FROM violation v LEFT JOIN reservation r ON r.res_id = v.res_id
+         LEFT JOIN device d ON d.device_id = r.device_id LEFT JOIN lab l ON l.lab_id = d.lab_id
+         WHERE ($2 OR l.manager_id = $1) AND v.status <> 'revoked'
+           AND v.created_at > fn_now() - make_interval(days => fn_param_int('violation_window_days'))
+       )
+       SELECT t.code, t.name, count(v.vio_id)::int AS n, COALESCE(sum(v.points), 0)::int AS points
+       FROM violation_type t LEFT JOIN visible v ON v.vio_type = t.code
+       GROUP BY t.code, t.name ORDER BY n DESC, t.code`,
+      [req.user.user_id, req.user.role === 'sys_admin'],
     ),
   );
 
-  app.get('/api/stats/top-users', async () =>
+  app.get('/api/stats/top-users', async (req) =>
     query(
       `SELECT u.user_id, u.name, u.account, d.name AS dept_name,
               round(sum(extract(epoch FROM r.check_out_at - r.check_in_at)) / 3600.0, 1) AS hours, count(*)::int AS n
        FROM reservation r JOIN app_user u ON u.user_id = r.user_id JOIN department d ON d.dept_id = u.dept_id
-       WHERE r.status = 'completed' AND r.check_out_at > fn_now() - interval '30 days'
-       GROUP BY u.user_id, u.name, u.account, d.name ORDER BY hours DESC LIMIT 10`,
+       JOIN device dev ON dev.device_id = r.device_id JOIN lab l ON l.lab_id = dev.lab_id
+       WHERE ($2 OR l.manager_id = $1) AND r.status = 'completed'
+         AND r.check_out_at > fn_now() - interval '30 days'
+       GROUP BY u.user_id, u.name, u.account, d.name ORDER BY hours DESC, u.user_id LIMIT 10`,
+      [req.user.user_id, req.user.role === 'sys_admin'],
     ),
   );
 }

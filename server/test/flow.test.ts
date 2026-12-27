@@ -105,6 +105,25 @@ describe('爽约、申诉与信用', () => {
     expect(jobs.body.no_show).toBe(1);
     const d = await u1.get(`/api/reservations/${r.body.res_id}`);
     expect(d.body.status).toBe('no_show');
+
+    // 已完成和爽约两条记录均归属同一实验室，分别核对负责人、其他实验室和系统管理员。
+    const other = await env.login('lab_wang');
+    for (const key of ['heatmap', 'violations', 'top-users']) {
+      const path = '/api/stats/' + key;
+      const own = await chen.get(path);
+      const global = await env.admin.get(path);
+      const outside = await other.get(path);
+      expect([own.status, global.status, outside.status]).toEqual([200, 200, 200]);
+      expect(own.body).toEqual(global.body);
+      expect((await u1.get(path)).status).toBe(403);
+      if (key === 'violations') {
+        expect(own.body.some((row: { n: number }) => row.n > 0)).toBe(true);
+        expect(outside.body.every((row: { n: number }) => row.n === 0)).toBe(true);
+      } else {
+        expect(own.body.length).toBeGreaterThan(0);
+        expect(outside.body).toEqual([]);
+      }
+    }
     const v = await u1.get('/api/violations/mine');
     expect(v.body.credit.recent_points).toBe(3);
     expect(v.body.credit.credit_state).toBe('warning');

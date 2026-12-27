@@ -8,6 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=docs/test-results
 mkdir -p "$OUT"
+export TEST_PGDATABASE=labreserve_test
 status=0
 
 echo "== 数据库层测试 =="
@@ -18,16 +19,24 @@ tail -1 "$OUT/db-tests.txt"
 echo "== 接口测试 =="
 (cd server && TEST_PGDATABASE=labreserve_test npx vitest run --reporter=verbose 2>&1) \
   | sed -e 's/\x1b\[[0-9;]*m//g' > "$OUT/api-tests.txt" || status=1
-grep -E "Tests +[0-9]" "$OUT/api-tests.txt"
+grep -E "Tests +[0-9]" "$OUT/api-tests.txt" || status=1
+if ! grep -Eq 'Tests +[1-9][0-9]* passed \([0-9]+\)' "$OUT/api-tests.txt"; then
+    echo "接口用例未全部执行通过，请查看 $OUT/api-tests.txt" >&2
+    status=1
+fi
 
 echo "== 并发一致性测试 =="
-(cd server && PGDATABASE=labreserve_test npx tsx bench/concurrency.ts > /dev/null 2>&1) || status=1
-grep "结论" "$OUT/concurrency.txt"
+if (cd server && npx tsx bench/concurrency.ts) > "$OUT/concurrency-run.log" 2>&1; then
+    grep -E "结论|全部6组" "$OUT/concurrency-run.log"
+else
+    tail -20 "$OUT/concurrency-run.log" >&2
+    status=1
+fi
 
 if [[ "${1:-}" == "--perf" ]]; then
     echo "== 性能测试（重建 labreserve_perf）=="
     PGDATABASE=labreserve_perf scripts/init_db.sh --seed > /dev/null
-    PGDATABASE=labreserve_perf psql -X -q -f database/perf/gen_bulk.sql > /dev/null 2>&1
+    PGDATABASE=labreserve_perf psql -X -q -1 -v ON_ERROR_STOP=1 -f database/perf/gen_bulk.sql > /dev/null
     (cd server && PGDATABASE=labreserve_perf npx tsx bench/perf.ts | tail -12) || status=1
     (cd server && PGDATABASE=labreserve_perf npx tsx bench/http_load.ts | tail -8) || status=1
 fi

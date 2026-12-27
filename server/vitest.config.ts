@@ -1,3 +1,5 @@
+// 从应用配置读取连接参数，命令行变量优先，测试库由下方单独指定。
+import './src/config.js';
 import { defineConfig } from 'vitest/config';
 
 // 测试时钟：以"两周后的周一 08:00（北京时间）"为第 0 天，与数据库测试 database/tests 的约定一致
